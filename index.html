@@ -31,9 +31,9 @@ button{border:1px solid #ffffff66;border-radius:14px;background:#075c70;color:wh
 const $=id=>document.getElementById(id),canvas=$('renderCanvas');
 if(!window.BABYLON){$('message').textContent='تعذر تحميل محرك 3D — تحقق من الإنترنت وافتح الصفحة مجدداً';return}
 const B=BABYLON,engine=new B.Engine(canvas,true,{antialias:true,adaptToDeviceRatio:true});
-const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.60,.75,.80,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0015;scene.fogColor=new B.Color3(.60,.75,.80);
-const hemi=new B.HemisphericLight('sky',new B.Vector3(0,1,0),scene);hemi.intensity=.95;
-const sun=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.4),scene);sun.position.set(-45,90,-50);sun.intensity=1.7;
+const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.43,.57,.66,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0011;scene.fogColor=new B.Color3(.43,.57,.66);
+const hemi=new B.HemisphericLight('sky',new B.Vector3(0,1,0),scene);hemi.intensity=.82;
+const sun=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.4),scene);sun.position.set(-45,90,-50);sun.intensity=1.25;
 function mat(n,c,rough=.8){const m=new B.StandardMaterial(n,scene);m.diffuseColor=B.Color3.FromHexString(c);m.specularColor=new B.Color3(.18,.18,.18);return m}
 const grass=mat('grass','#719477'),road=mat('road','#333d45'),walk=mat('walkway','#c8d1ce'),wall=mat('ivory stone','#d9e0dc'),glass=mat('blue glass','#4c8294',.25),dark=mat('frames','#40545b'),green=mat('trees','#4f805d'),trunk=mat('trunk','#75513a'),skin=mat('skin','#c99573'),uniform=mat('uniform','#526c85'),pants=mat('pants','#263b59'),shoe=mat('shoes','#e8e8e2');
 function box(n,x,y,z,w,h,d,m,parent){const o=B.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;if(parent)o.parent=parent;return o}
@@ -48,7 +48,25 @@ box(name+' base',0,1.2,0,w+5,2.4,d+5,walk,root);box(name+' body',0,2.3+top/2,0,w
 for(let f=0;f<floors;f++){const y=3.1+f*H;box('front glass',0,y,d/2+.035,w-1,2.25,.08,glass,root);box('rear glass',0,y,-d/2-.035,w-1,2.25,.08,glass,root);box('floor slab',0,2.35+f*H,0,w+.5,.16,d+.5,walk,root);for(let xx=-w/2+1.5;xx<w/2;xx+=2.7){box('window mullion',xx,y,d/2+.09,.08,2.45,.08,dark,root)}}
 box('roof',0,top+2.45,0,w+1,.5,d+1,walk,root);box('entrance',0,2.1,d/2+3,w*.42,4.2,5,glass,root);box('canopy',0,4.35,d/2+5,w*.55,.3,4,dark,root);for(let i=-2;i<=2;i++)box('column',i*2.5,2.2,d/2+7,.25,4.4,.25,wall,root);return root}
 building('مستشفى BioLab X',0,-28,34,23,6);building('مركز الأبحاث',-66,-25,25,18,4);building('مركز التدريب',66,-25,25,18,4);building('المختبرات الجزيئية',-66,-96,25,18,4);building('مكتبة العلوم الطبية',66,-96,25,18,4);building('مركز المحاكاة',0,-108,30,20,3);
+
 for(let x=-95;x<=95;x+=19){tree(x,47);tree(x,-55);lamp(x,26)}
+// Architectural detail pass: atrium, illuminated signage, entrance plaza and landscape.
+const gold=mat('warm architectural lighting','#e5bd79'),flower=mat('flower beds','#b64f65'),leaf=mat('deep foliage','#315c45'),metal=mat('brushed metal','#52646a',.35),emit=new B.StandardMaterial('emissive signage',scene);emit.diffuseColor=new B.Color3(.12,.65,.75);emit.emissiveColor=new B.Color3(.05,.48,.62);
+function sign(text,x,y,z,w,h){const p=B.MeshBuilder.CreatePlane('BioLab illuminated sign',{width:w,height:h},scene);p.position.set(x,y,z);p.material=new B.StandardMaterial('sign '+text,scene);const tx=new B.DynamicTexture('sign texture '+text,{width:1024,height:256},scene,false);tx.hasAlpha=true;tx.drawText(text,null,184,'bold 132px Arial','#f5fbfa','transparent',true);p.material.diffuseTexture=tx;p.material.emissiveColor=new B.Color3(.7,.9,1);return p}
+const atrium=B.MeshBuilder.CreateCylinder('curved glass atrium',{height:19,diameter:16,tessellation:48},scene);atrium.position.set(0,13,-15.9);atrium.material=glass;atrium.scaling.x=1.04;
+const atriumCore=B.MeshBuilder.CreateCylinder('atrium core',{height:19,diameter:15.7,tessellation:48},scene);atriumCore.position.copyFrom(atrium.position);atriumCore.material=glass;
+for(let y=4;y<22;y+=3.4){const ring=B.MeshBuilder.CreateTorus('atrium floor ring',{diameter:16.2,thickness:.11,tessellation:64},scene);ring.position.set(0,y,-15.9);ring.material=metal}
+for(let a=0;a<Math.PI*2;a+=Math.PI/8){const x=Math.sin(a)*8.05,z=-15.9+Math.cos(a)*8.05;const mull=B.MeshBuilder.CreateCylinder('atrium mullion',{height:19,diameter:.09},scene);mull.position.set(x,13,z);mull.material=dark}
+sign('BioLab X',0,24,-15.4,15,3.4);
+function palm(x,z){const stem=B.MeshBuilder.CreateCylinder('palm trunk',{height:6.8,diameterTop:.22,diameterBottom:.48,tessellation:12},scene);stem.position.set(x,3.4,z);stem.material=trunk;for(let i=0;i<8;i++){const a=i*Math.PI/4,fr=B.MeshBuilder.CreateCylinder('palm frond',{height:4.6,diameterTop:.03,diameterBottom:.18,tessellation:8},scene);fr.position.set(x+Math.sin(a)*1.45,6.65,z+Math.cos(a)*1.45);fr.rotation.z=Math.cos(a)*.65;fr.rotation.x=Math.sin(a)*.65;fr.material=leaf}}
+function planter(x,z,w=5){box('stone planter',x,.42,z,w,.8,2.2,walk);for(let i=0;i<Math.floor(w);i++){const b=B.MeshBuilder.CreateSphere('flower shrub',{diameter:1.15,segments:10},scene);b.position.set(x-w/2+.6+i*.9,.95,z);b.scaling.y=.7;b.material=i%2?leaf:flower}}
+function bench(x,z){box('bench seat',x,.65,z,2.5,.16,.65,trunk);for(const y of [1,1.35])box('bench back',x,y,z-.25,2.5,.12,.12,trunk);for(const dx of [-.9,.9])box('bench leg',x+dx,.32,z,.12,.65,.12,metal)}
+function car(x,z,color){const body=mat('car paint '+color,color,.28),glassCar=mat('car windows','#233c4b',.18);const root=new B.TransformNode('parked vehicle',scene);root.position.set(x,0,z);box('vehicle chassis',0,.72,0,2.3,.7,4.5,body,root);box('vehicle cabin',0,1.35,-.25,1.9,.85,2.25,glassCar,root);for(const dx of [-1.18,1.18])for(const dz of [-1.35,1.35]){const wheel=B.MeshBuilder.CreateCylinder('rubber tire',{height:.22,diameter:.72,tessellation:20},scene);wheel.rotation.z=Math.PI/2;wheel.position.set(dx,.42,dz);wheel.parent=root;wheel.material=dark}}
+for(const x of [-18,-12,12,18])palm(x,-3);
+for(const x of [-13,13]){planter(x,-1,6);bench(x,7)}
+car(27,5,'#d6d9d5');car(33,5,'#263c50');car(27,12,'#8a9da1');
+for(let x=-92;x<=92;x+=23){palm(x,58);planter(x,39,5)}
+
 // Character assembled locally: no remote avatar files or model downloads.
 const player=new B.TransformNode('player',scene);player.position.set(0,0,63);
 const torso=B.MeshBuilder.CreateCapsule('torso',{height:1.25,radius:.34},scene);torso.parent=player;torso.position.y=1.35;torso.material=uniform;
