@@ -53,6 +53,15 @@ box(name+' base',0,1.2,0,w+5,2.4,d+5,walk,root);box(name+' body',0,2.3+top/2,0,w
 for(let f=0;f<floors;f++){const y=3.1+f*H;box('front glass',0,y,d/2+.035,w-1,2.25,.08,glass,root);box('rear glass',0,y,-d/2-.035,w-1,2.25,.08,glass,root);box('floor slab',0,2.35+f*H,0,w+.5,.16,d+.5,walk,root);for(let xx=-w/2+1.5;xx<w/2;xx+=2.7){box('window mullion',xx,y,d/2+.09,.08,2.45,.08,dark,root)}}
 box('roof',0,top+2.45,0,w+1,.5,d+1,walk,root);box('entrance',0,2.1,d/2+3,w*.42,4.2,5,glass,root);box('canopy',0,4.35,d/2+5,w*.55,.3,4,dark,root);for(let i=-2;i<=2;i++)box('column',i*2.5,2.2,d/2+7,.25,4.4,.25,wall,root);return root}
 building('مستشفى BioLab X',0,-28,34,23,6);building('مركز الأبحاث',-66,-25,25,18,4);building('مركز التدريب',66,-25,25,18,4);building('المختبرات الجزيئية',-66,-96,25,18,4);building('مكتبة العلوم الطبية',66,-96,25,18,4);building('مركز المحاكاة',0,-108,30,20,3);
+// Expanded city blocks around the medical campus.
+const cityPlots=[[-96,-91,18,16,6],[-45,-91,17,16,4],[54,-91,19,17,7],[105,-91,17,16,5],[-96,-42,18,17,5],[105,-42,18,17,6],[-96,8,18,17,7],[-45,8,17,16,4],[55,8,18,16,5],[105,8,18,17,8],[-96,58,18,17,5],[-45,58,18,17,7],[55,58,18,17,4],[105,58,18,17,6],[-96,108,18,16,6],[-45,108,18,16,4],[55,108,18,16,7],[105,108,18,16,5]];
+cityPlots.forEach((p,i)=>building(['السكن الطبي','مبنى تجاري','برج سكني','مركز خدمات'][i%4]+' '+(i+1),p[0],p[1],p[2],p[3],p[4]));
+const carPaint=[mat('car pearl','#d9ddd9'),mat('car blue','#315c75'),mat('car red','#873f3b'),mat('car graphite','#30383e')],tireMat=mat('tire rubber','#171b1d');
+function parkedCar(x,z,rot,i){const root=new B.TransformNode('parked city car',scene);root.position.set(x,0,z);root.rotation.y=rot;box('car chassis',0,.72,0,2.05,.65,4.15,carPaint[i%4],root);box('car cabin',0,1.22,-.18,1.72,.72,2.05,glass,root);for(const sx of [-1,1])for(const sz of [-1,1]){const w=B.MeshBuilder.CreateCylinder('wheel',{diameter:.72,height:.22,tessellation:18},scene);w.parent=root;w.position.set(sx*1.02,.43,sz*1.35);w.rotation.z=Math.PI/2;w.material=tireMat}}
+for(let i=0;i<16;i++){const x=-104+i*13;parkedCar(x,-73,0,i);parkedCar(x,37,Math.PI,i+1)}
+for(let i=0;i<10;i++){const z=-103+i*22;parkedCar(-75,z,Math.PI/2,i+2);parkedCar(85,z,-Math.PI/2,i+3)}
+for(const z of [-68,-18,32,82])for(let x=-108;x<109;x+=36){box('crosswalk stripe',x,.055,z-4.3,2.4,.035,1.2,wall);box('crosswalk stripe',x,.055,z+4.3,2.4,.035,1.2,wall)}
+
 
 for(let x=-95;x<=95;x+=23){if(Math.abs(x)>25){tree(x,47);tree(x,-55)}lamp(x,26)}
 // Architectural detail pass: atrium, illuminated signage, entrance plaza and landscape.
@@ -92,9 +101,9 @@ $('stick').addEventListener('pointerdown',e=>{e.preventDefault();stickId=e.point
 $('stick').addEventListener('pointermove',e=>{if(stickId===e.pointerId)updateStick(e)});
 $('stick').addEventListener('pointerup',e=>{if(stickId===e.pointerId)resetStick()});$('stick').addEventListener('pointercancel',resetStick);
 $('look').addEventListener('pointerdown',e=>{e.preventDefault();lookId=e.pointerId;lx=e.clientX;ly=e.clientY;$('look').setPointerCapture(e.pointerId)});
-let lx=0,ly=0;$('look').addEventListener('pointermove',e=>{if(lookId!==e.pointerId)return;yaw+=(e.clientX-lx)*.006;pitch=B.Scalar.Clamp(pitch+(e.clientY-ly)*.002,-.4,.55);lx=e.clientX;ly=e.clientY});
+let lx=0,ly=0;$('look').addEventListener('pointermove',e=>{if(lookId!==e.pointerId)return;yaw+=(e.clientX-lx)*.006;pitch=B.Scalar.Clamp(pitch+(e.clientY-ly)*.003,-.55,.72);lx=e.clientX;ly=e.clientY});
 $('look').addEventListener('pointerup',()=>lookId=null);$('look').addEventListener('pointercancel',()=>lookId=null);
-scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05),f=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw)),r=new B.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),v=f.scale(my).add(r.scale(mx));const moving=v.length()>.12;if(moving){v.normalize();player.position.addInPlace(v.scale((sprint?5.3:1.8)*dt));const ty=Math.atan2(v.x,v.z);let d=((ty-player.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;player.rotation.y+=d*(1-Math.exp(-12*dt))}const swing=moving?Math.sin(performance.now()*.009*(sprint?1.8:1))*.42:0;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;player.position.y=moving?Math.abs(Math.sin(performance.now()*.018))*.035:0;player.position.x=B.Scalar.Clamp(player.position.x,-108,108);player.position.z=B.Scalar.Clamp(player.position.z,-112,105);updateCamera(dt)});
+scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05),f=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw)),r=new B.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),v=f.scale(my).add(r.scale(mx));const moving=v.length()>.08;if(moving){v.normalize();player.position.addInPlace(v.scale((sprint?7.2:4.0)*dt));const ty=Math.atan2(v.x,v.z);let d=((ty-player.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;player.rotation.y+=d*(1-Math.exp(-12*dt))}const swing=moving?Math.sin(performance.now()*.009*(sprint?1.8:1))*.42:0;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;player.position.y=moving?Math.abs(Math.sin(performance.now()*.018))*.035:0;player.position.x=B.Scalar.Clamp(player.position.x,-118,118);player.position.z=B.Scalar.Clamp(player.position.z,-132,132);updateCamera(dt)});
 engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
 $('message').textContent='جاهز للتجربة — حرّك العصا يساراً واسحب يمين الشاشة للنظر';
 })();
