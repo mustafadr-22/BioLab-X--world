@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>BioLab X World — Rebuild Preview</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101e2b;color:#fff;font-family:system-ui,Arial;touch-action:none}
+#renderCanvas{width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;inset:env(safe-area-inset-top,8px) 10px auto 10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:3}
+.pill{background:#071925dc;border:1px solid #ffffff33;border-radius:14px;padding:9px 12px;font-size:12px;backdrop-filter:blur(8px)}
+#status{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:5;background:#071925e8;border:1px solid #ffffff35;border-radius:12px;padding:10px 14px;font-size:13px;max-width:90vw;text-align:center}
+#stick{position:fixed;left:18px;bottom:calc(24px + env(safe-area-inset-bottom));width:124px;height:124px;border:2px solid #ffffff70;background:#ffffff22;border-radius:50%;z-index:4;touch-action:none}
+#knob{position:absolute;left:36px;top:36px;width:48px;height:48px;background:#32c6a2;border:2px solid #fff;border-radius:50%}
+#look{position:fixed;right:0;bottom:0;width:58vw;height:60vh;z-index:2;touch-action:none}
+#controls{position:fixed;right:14px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;z-index:5}
+button{border:1px solid #ffffff55;border-radius:14px;background:#0c596a;color:white;padding:12px 14px;font-weight:700;font-size:13px;min-width:104px;box-shadow:0 6px 20px #00131c66;touch-action:none}
+#run{background:#a85c26}#run.active{background:#e18a38;transform:scale(.97)}
+#loading{position:fixed;inset:0;z-index:10;background:#101e2b;display:grid;place-items:center;text-align:center;padding:25px}
+#loading small{display:block;color:#c8d5df;line-height:1.8;margin-top:10px}
+#meter{height:4px;background:#ffffff20;border-radius:5px;margin-top:16px;overflow:hidden}#bar{height:100%;width:0;background:#39d0ae;transition:width .25s}
+</style>
+</head>
+<body>
+<canvas id="renderCanvas"></canvas>
+<div id="hud"><div class="pill"><b>BioLab X · WORLD REBUILD</b></div><div class="pill" id="mode">منظور ثالث</div></div>
+<div id="status">تهيئة محرك العالم…</div>
+<div id="look"></div><div id="stick"><div id="knob"></div></div>
+<div id="controls"><button id="camera">تبديل المنظور</button><button id="run">اضغط للجري</button></div>
+<div id="loading"><div><div style="font-size:38px">🧬</div><b>نبني نسخة العالم الجديدة</b><small id="loadText">تحميل مجسمات ثلاثية الأبعاد حقيقية…</small><div id="meter"><div id="bar"></div></div></div></div>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),canvas=$('renderCanvas');
+if(!window.BABYLON){$('status').textContent='تعذر تحميل محرك 3D. افتح الصفحة بمتصفح Chrome مع الإنترنت.';return}
+const B= BABYLON;
+let engine,scene,camera,player=null,avatarRoot=null,animGroups=[],activeAnim=null;
+let yaw=Math.PI,pitch=.16,viewMode=2,mx=0,my=0,sprinting=false,walkBlend=0,lastTime=0;
+const hospitalURL='https://tevy.dev/models/hospital-building/v2/lod1.glb';
+const humanURL='https://www.innerscene.com/api/library/locomotion-collection-jordan-3d-person-animated-911f1584/download';
+function say(t,p){$('status').textContent=t;if(p!==undefined)$('bar').style.width=p+'%'}
+function material(name,color,rough=.8){const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=rough;return m}
+function box(name,x,y,z,w,h,d,mat){const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y,z);m.material=mat;return m}
+function ground(name,x,z,w,d,mat){const m=B.MeshBuilder.CreateGround(name,{width:w,height:d},scene);m.position.set(x,.01,z);m.material=mat;return m}
+function tree(x,z){const trunk=B.MeshBuilder.CreateCylinder('tree trunk',{height:2.2,diameter:.28},scene);trunk.position.set(x,1.1,z);trunk.material=wood;const crown=B.MeshBuilder.CreateSphere('tree crown',{diameter:2.5,segments:12},scene);crown.position.set(x,2.65,z);crown.material=leaf;const crown2=B.MeshBuilder.CreateSphere('tree crown upper',{diameter:1.7,segments:12},scene);crown2.position.set(x+.45,3.15,z-.2);crown2.material=leaf}
+function makeLamp(x,z){const pole=B.MeshBuilder.CreateCylinder('street light',{height:5,diameter:.12},scene);pole.position.set(x,2.5,z);pole.material=metal;const head=B.MeshBuilder.CreateBox('lamp head',{width:.7,height:.16,depth:.3},scene);head.position.set(x,5,z);head.material=light}
+async function loadModel(url,name,progress){return await B.SceneLoader.ImportMeshAsync(null,'',url,scene,(evt)=>{if(evt.lengthComputable&&progress)progress(evt.loaded/evt.total)},undefined,'.glb')}
+try{
+engine=new B.Engine(canvas,true,{antialias:true,adaptToDeviceRatio:true,preserveDrawingBuffer:false, stencil:true});
+scene=new B.Scene(engine);scene.clearColor=new B.Color4(.64,.76,.81,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0014;scene.fogColor=new B.Color3(.64,.76,.81);
+const hemi=new B.HemisphericLight('sky light',new B.Vector3(0,1,0),scene);hemi.intensity=.95;hemi.groundColor=new B.Color3(.32,.38,.4);
+const sun=new B.DirectionalLight('sun',new B.Vector3(-.45,-1,.35),scene);sun.position.set(-60,100,-45);sun.intensity=2.1;
+scene.environmentTexture=B.CubeTexture.CreateFromPrefilteredData('https://assets.babylonjs.com/environments/environmentSpecular.env',scene);
+scene.environmentIntensity=.45;
+const shadow=new B.ShadowGenerator(1536,sun);shadow.usePercentageCloserFiltering=true;shadow.filteringQuality=B.ShadowGenerator.QUALITY_MEDIUM;shadow.setDarkness(.22);
+const grass=material('landscape','#668b70'),asphalt=material('asphalt','#303943'),concrete=material('concrete','#c6d0d0'),white=material('white','#edf1ef'),glass=material('blue glass','#397a91',.18),metal=material('metal','#42545c',.32),wood=material('wood','#74533b'),leaf=material('leaf','#4d7958'),light=material('lamp light','#f4e5b8',.2),water=material('water','#4aa8b7',.12);
+ground('campus lawn',0,0,260,260,grass);
+for(const z of [-78,-28,28,78]){ground('main road',0,z,250,12,asphalt);ground('sidewalk north',0,z-7.4,250,2.5,concrete);ground('sidewalk south',0,z+7.4,250,2.5,concrete);for(let x=-118;x<120;x+=14)box('lane marking',x,.045,z,6,.035,.18,white)}
+for(const x of [-78,-28,28,78]){ground('cross road',x,0,12,250,asphalt);for(let z=-118;z<120;z+=14)box('lane marking',x,.045,z,.18,.035,6,white)}
+// Entrance forecourt with real architectural proportions
+ground('main forecourt',0,35,66,42,concrete);
+const fountain=B.MeshBuilder.CreateCylinder('reflecting pool',{diameter:13,height:.45,tessellation:48},scene);fountain.position.set(-28,.24,35);fountain.material=water;
+const fountainCore=B.MeshBuilder.CreateCylinder('fountain core',{diameter:2.2,height:1.4,tessellation:32},scene);fountainCore.position.set(-28,.9,35);fountainCore.material=white;
+for(let i=0;i<18;i++){const a=i*Math.PI*2/18;tree(-48+Math.cos(a)*5,35+Math.sin(a)*5)}
+for(const x of [-47,-35,35,47]){tree(x,48);makeLamp(x,27)}
+// loading architectural asset, pinned version CC0
+say('تحميل مبنى المستشفى الحقيقي…',12);
+const hosp=await loadModel(hospitalURL,'hospital',p=>say('تحميل مبنى المستشفى الحقيقي… '+Math.round(p*100)+'%',12+Math.round(p*30)));
+const hospitalMeshes=hosp.meshes.filter(m=>m instanceof B.Mesh);
+if(!hospitalMeshes.length)throw new Error('ملف المستشفى لم يحتوِ على مجسمات قابلة للعرض');
+const hospRoot=new B.TransformNode('hospital campus anchor',scene);
+hospitalMeshes.forEach(m=>{if(m.parent===null)m.parent=hospRoot; m.receiveShadows=true;shadow.addShadowCaster(m)});
+hospRoot.position.set(0,0,-24);
+hospRoot.scaling.setAll(1.0);
+// add satellite buildings using same real hospital asset as an architectural base, scaled and placed
+for(const [x,z,s] of [[-72,-26,.56],[72,-26,.56],[-72,-102,.48],[72,-102,.48],[0,-112,.62]]){
+ const cloneRoot=new B.TransformNode('medical district building',scene);cloneRoot.position.set(x,0,z);cloneRoot.scaling.setAll(s);
+ hospitalMeshes.forEach(m=>{const c=m.clone('hospital wing clone');if(c){c.parent=cloneRoot;c.receiveShadows=true}});
+}
+say('المباني جاهزة — تحميل شخصية بشرية بحركات مدمجة…',48);
+// import realistic rigged adult character and its seven animation clips
+const human=await loadModel(humanURL,'human',p=>say('تحميل الشخصية والحركات… '+Math.round(p*100)+'%',48+Math.round(p*36)));
+const roots=human.meshes.filter(m=>m.parent===null);
+avatarRoot=new B.TransformNode('player character root',scene);
+roots.forEach(m=>{m.parent=avatarRoot});
+avatarRoot.position.set(0,0,66);avatarRoot.scaling.setAll(1);
+animGroups=human.animationGroups||[];
+if(!animGroups.length)throw new Error('الشخصية وصلت بدون حركات مدمجة');
+function pickAnim(words){return animGroups.find(g=>words.some(w=>g.name.toLowerCase().includes(w)))}
+const idle=pickAnim(['idle','stand']),walk=pickAnim(['relaxed walk','walk']),jog=pickAnim(['jog','brisk']),run=pickAnim(['run']);
+if(!idle||!walk||!run)throw new Error('لم نعثر على حركات الوقوف والمشي والجري داخل ملف الشخصية');
+function play(group){if(activeAnim===group)return;if(activeAnim)activeAnim.stop();activeAnim=group;group.start(true,1.0)}
+play(idle);
+for(const mesh of human.meshes){if(mesh instanceof B.Mesh){mesh.receiveShadows=true;shadow.addShadowCaster(mesh)}}
+camera=new B.FreeCamera('mobile follow camera',new B.Vector3(0,5,76),scene);camera.minZ=.1;camera.fov=.92;camera.inertia=0;scene.activeCamera=camera;
+function cameraUpdate(dt){const target=avatarRoot.position.add(new B.Vector3(0,1.65,0));const dir=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw));if(viewMode===0){camera.position.copyFrom(target.add(dir.scale(.12)));camera.rotation.set(pitch,yaw,0)}else{const dist=viewMode===1?3.2:6.2,height=viewMode===1?0.85:2.35;const desired=target.subtract(dir.scale(dist)).add(new B.Vector3(0,height,0));camera.position= B.Vector3.Lerp(camera.position,desired,1-Math.exp(-10*dt));camera.setTarget(target.add(dir.scale(1.8)))}$('mode').textContent=viewMode===0?'منظور أول':viewMode===1?'خلف الكتف':'منظور ثالث'}
+$('camera').onclick=()=>{viewMode=(viewMode+1)%3;cameraUpdate(.016)};
+$('run').addEventListener('pointerdown',e=>{e.preventDefault();sprinting=true;$('run').classList.add('active')});
+for(const ev of ['pointerup','pointercancel','pointerleave'])$('run').addEventListener(ev,()=>{sprinting=false;$('run').classList.remove('active')});
+let moving=false,desiredSpeed=0,currentSpeed=0;
+scene.onBeforeRenderObservable.add(()=>{
+ const dt=Math.min(engine.getDeltaTime()/1000,.05);
+ const forward=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw)),right=new B.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ const move=forward.scale(my).add(right.scale(mx));moving=move.length()>.12;
+ desiredSpeed=moving?(sprinting?5.8:1.65):0;
+ currentSpeed+= (desiredSpeed-currentSpeed)*(1-Math.exp(-5.5*dt));
+ if(moving){move.normalize();avatarRoot.position.addInPlace(move.scale(currentSpeed*dt));const targetYaw=Math.atan2(move.x,move.z);let diff=((targetYaw-avatarRoot.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;avatarRoot.rotation.y+=diff*(1-Math.exp(-12*dt))}
+ const clip=currentSpeed<.15?idle:sprinting?run:walk;play(clip);
+ // clamp movement to designed campus footprint
+ avatarRoot.position.x=B.Scalar.Clamp(avatarRoot.position.x,-115,115);avatarRoot.position.z=B.Scalar.Clamp(avatarRoot.position.z,-120,112);
+ cameraUpdate(dt);
+});
+engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
+say('العالم جاهز للتجربة',100);$('loading').style.display='none';
+}catch(e){console.error(e);say('تعذر تحميل أحد الأصول: '+(e.message||e));$('loadText').textContent='فشل تحميل المجسمات. قد يمنع مصدر خارجي الوصول من المتصفح.';$('loading').style.display='grid'}
+const stick=$('stick'),knob=$('knob');
+function updateStick(e){const r=stick.getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,n=Math.hypot(x,y),k=n>38?38/n:1;x*=k;y*=k;mx=x/38;my=-y/38;knob.style.transform='translate('+x+'px,'+y+'px)'}
+function resetStick(){mx=my=0;knob.style.transform='translate(0,0)'}
+stick.addEventListener('pointerdown',e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);updateStick(e)});
+stick.addEventListener('pointermove',e=>{if(e.buttons)updateStick(e)});
+stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+let lookId=null,lx=0,ly=0;const look=$('look');
+look.addEventListener('pointerdown',e=>{e.preventDefault();look.setPointerCapture(e.pointerId);lookId=e.pointerId;lx=e.clientX;ly=e.clientY});
+look.addEventListener('pointermove',e=>{if(lookId!==e.pointerId)return;yaw+=(e.clientX-lx)*.0045;pitch=B.Scalar.Clamp(pitch+(e.clientY-ly)*.0018,-.35,.5);lx=e.clientX;ly=e.clientY});
+look.addEventListener('pointerup',()=>lookId=null);look.addEventListener('pointercancel',()=>lookId=null);
+})();
+</script>
+</body></html>
