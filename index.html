@@ -41,7 +41,12 @@ function ground(n,x,z,w,d,m){const o=B.MeshBuilder.CreateGround(n,{width:w,heigh
 ground('campus',0,0,240,240,grass);
 for(const z of [-68,-18,32,82]){ground('road',0,z,230,10,road);ground('pavement',0,z-6,230,2.3,walk);ground('pavement',0,z+6,230,2.3,walk);for(let x=-110;x<112;x+=13)box('lane',x,.04,z,5,.025,.13,wall)}
 for(const x of [-70,-20,30,80]){ground('crossroad',x,0,10,230,road);for(let z=-110;z<112;z+=13)box('lane',x,.04,z,.13,.025,5,wall)}
-function tree(x,z){const t=B.MeshBuilder.CreateCylinder('tree trunk',{height:2.4,diameter:.32},scene);t.position.set(x,1.2,z);t.material=trunk;const c=B.MeshBuilder.CreateSphere('tree canopy',{diameter:2.6,segments:12},scene);c.position.set(x,2.8,z);c.material=green;const c2=B.MeshBuilder.CreateSphere('tree canopy',{diameter:1.8,segments:12},scene);c2.position.set(x+.45,3.45,z-.2);c2.material=green}
+function tree(x,z){
+const bark=B.MeshBuilder.CreateCylinder('tapered tree trunk',{height:3.2,diameterTop:.20,diameterBottom:.48,tessellation:10},scene);bark.position.set(x,1.6,z);bark.material=trunk;
+const crownMat=green.clone('foliage '+x+' '+z);crownMat.diffuseColor=new B.Color3(.16+Math.random()*.08,.32+Math.random()*.12,.19+Math.random()*.07);
+for(let i=0;i<7;i++){const a=i*2.399,rad=.45+(i%3)*.22;const leaf=B.MeshBuilder.CreateSphere('individual foliage cluster',{diameter:1.35,segments:10},scene);leaf.position.set(x+Math.cos(a)*rad,3.05+(i%3)*.42,z+Math.sin(a)*rad);leaf.scaling.set(.78,.9,.78);leaf.material=crownMat}
+const crown=B.MeshBuilder.CreateSphere('upper foliage cluster',{diameter:1.45,segments:10},scene);crown.position.set(x,4.45,z);crown.scaling.y=1.1;crown.material=crownMat;
+}
 function lamp(x,z){const p=B.MeshBuilder.CreateCylinder('lamp post',{height:5,diameter:.12},scene);p.position.set(x,2.5,z);p.material=dark;const h=box('lamp',x,5,z,.65,.15,.3,wall)}
 function building(name,x,z,w,d,floors){const root=new B.TransformNode(name,scene);root.position.set(x,0,z);const H=3.35,top=floors*H;
 box(name+' base',0,1.2,0,w+5,2.4,d+5,walk,root);box(name+' body',0,2.3+top/2,0,w,top,d,wall,root);
@@ -49,7 +54,7 @@ for(let f=0;f<floors;f++){const y=3.1+f*H;box('front glass',0,y,d/2+.035,w-1,2.2
 box('roof',0,top+2.45,0,w+1,.5,d+1,walk,root);box('entrance',0,2.1,d/2+3,w*.42,4.2,5,glass,root);box('canopy',0,4.35,d/2+5,w*.55,.3,4,dark,root);for(let i=-2;i<=2;i++)box('column',i*2.5,2.2,d/2+7,.25,4.4,.25,wall,root);return root}
 building('مستشفى BioLab X',0,-28,34,23,6);building('مركز الأبحاث',-66,-25,25,18,4);building('مركز التدريب',66,-25,25,18,4);building('المختبرات الجزيئية',-66,-96,25,18,4);building('مكتبة العلوم الطبية',66,-96,25,18,4);building('مركز المحاكاة',0,-108,30,20,3);
 
-for(let x=-95;x<=95;x+=19){tree(x,47);tree(x,-55);lamp(x,26)}
+for(let x=-95;x<=95;x+=23){if(Math.abs(x)>25){tree(x,47);tree(x,-55)}lamp(x,26)}
 // Architectural detail pass: atrium, illuminated signage, entrance plaza and landscape.
 const gold=mat('warm architectural lighting','#e5bd79'),flower=mat('flower beds','#b64f65'),leaf=mat('deep foliage','#315c45'),metal=mat('brushed metal','#52646a',.35),emit=new B.StandardMaterial('emissive signage',scene);emit.diffuseColor=new B.Color3(.12,.65,.75);emit.emissiveColor=new B.Color3(.05,.48,.62);
 function sign(text,x,y,z,w,h){const p=B.MeshBuilder.CreatePlane('BioLab illuminated sign',{width:w,height:h},scene);p.position.set(x,y,z);p.material=new B.StandardMaterial('sign '+text,scene);const tx=new B.DynamicTexture('sign texture '+text,{width:1024,height:256},scene,false);tx.hasAlpha=true;tx.drawText(text,null,184,'bold 132px Arial','#f5fbfa','transparent',true);p.material.diffuseTexture=tx;p.material.emissiveColor=new B.Color3(.7,.9,1);return p}
@@ -68,14 +73,14 @@ car(27,5,'#d6d9d5');car(33,5,'#263c50');car(27,12,'#8a9da1');
 for(let x=-92;x<=92;x+=23){palm(x,58);planter(x,39,5)}
 
 // Character assembled locally: no remote avatar files or model downloads.
-const player=new B.TransformNode('player',scene);player.position.set(0,0,63);
+const player=new B.TransformNode('player',scene);player.position.set(0,0,83);
 const torso=B.MeshBuilder.CreateCapsule('torso',{height:1.25,radius:.34},scene);torso.parent=player;torso.position.y=1.35;torso.material=uniform;
 const head=B.MeshBuilder.CreateSphere('head',{diameter:.48,segments:16},scene);head.parent=player;head.position.y=2.2;head.material=skin;
 const hair=B.MeshBuilder.CreateSphere('hair',{diameter:.49,segments:12},scene);hair.parent=player;hair.position.y=2.37;hair.scaling.y=.45;hair.material=dark;
 function limb(n,x,y,len,r,m){const o=B.MeshBuilder.CreateCapsule(n,{height:len,radius:r},scene);o.parent=player;o.position.set(x,y,0);o.material=m;return o}
 const armL=limb('left arm',-.42,1.36,.92,.14,uniform),armR=limb('right arm',.42,1.36,.92,.14,uniform),legL=limb('left leg',-.18,.48,1.0,.16,pants),legR=limb('right leg',.18,.48,1.0,.16,pants);
 const footL=box('left shoe',-.18,.12,.13,.3,.18,.48,shoe,player),footR=box('right shoe',.18,.12,.13,.3,.18,.48,shoe,player);
-let yaw=Math.PI,pitch=.12,mode=2,mx=0,my=0,sprint=false,lookId=null,stickId=null;
+let yaw=Math.PI,pitch=.08,mode=2,mx=0,my=0,sprint=false,lookId=null,stickId=null;
 const camera=new B.FreeCamera('camera',new B.Vector3(0,5,72),scene);camera.minZ=.1;camera.fov=.9;scene.activeCamera=camera;
 function updateCamera(dt){const forward=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw)),target=player.position.add(new B.Vector3(0,1.65,0));if(mode===0){camera.position.copyFrom(target.add(forward.scale(.12)));camera.rotation.set(pitch,yaw,0)}else{const dist=mode===1?3.1:6.0,height=mode===1?.8:2.25,desired=target.subtract(forward.scale(dist)).add(new B.Vector3(0,height,0));camera.position=B.Vector3.Lerp(camera.position,desired,1-Math.exp(-10*dt));camera.setTarget(target.add(forward.scale(1.5)))}$('viewLabel').textContent=mode===0?'منظور أول':mode===1?'خلف الكتف':'منظور ثالث'}
 $('view').addEventListener('click',()=>{mode=(mode+1)%3;updateCamera(.016)});
