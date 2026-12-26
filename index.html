@@ -24,7 +24,7 @@ button{border:1px solid #ffffff66;border-radius:14px;background:#075c70;color:wh
 <div id="look" aria-label="تحريك الكاميرا"></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="buttons"><button id="view">تبديل المنظور</button><button id="sprint">اضغط للجري</button><button id="lab">دخول المختبر</button></div>
-<div id="panel"><h3>مختبر BioLab X</h3><p>هذه مساحة تجريبية أولية. سيتم بناء أجهزة التحليل والتفاعل داخل المختبر في المرحلة التالية.</p><button id="close">رجوع للعالم</button></div>
+<div id="panel"><h3>المختبر المركزي — BioLab X</h3><p>المختبر المركزي بجوار المستشفى. أقسام التدريب المخطط لها:</p><ul style="text-align:right;line-height:2"><li>أمراض الدم و CBC</li><li>الكيمياء السريرية والهرمونات</li><li>الأحياء المجهرية والزراعة</li><li>الأحياء الجزيئية و PCR</li><li>تحليل البول والأنسجة</li></ul><p>هذه واجهة تعريفية أولية؛ أجهزة المختبر والتفاعل العملي لم تُنفذ بعد.</p><button id="close">رجوع للعالم</button></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script>
 (()=>{'use strict';
@@ -52,7 +52,13 @@ function building(name,x,z,w,d,floors){const root=new B.TransformNode(name,scene
 box(name+' base',0,1.2,0,w+5,2.4,d+5,walk,root);box(name+' body',0,2.3+top/2,0,w,top,d,wall,root);
 for(let f=0;f<floors;f++){const y=3.1+f*H;box('front glass',0,y,d/2+.035,w-1,2.25,.08,glass,root);box('rear glass',0,y,-d/2-.035,w-1,2.25,.08,glass,root);box('floor slab',0,2.35+f*H,0,w+.5,.16,d+.5,walk,root);for(let xx=-w/2+1.5;xx<w/2;xx+=2.7){box('window mullion',xx,y,d/2+.09,.08,2.45,.08,dark,root)}}
 box('roof',0,top+2.45,0,w+1,.5,d+1,walk,root);box('entrance',0,2.1,d/2+3,w*.42,4.2,5,glass,root);box('canopy',0,4.35,d/2+5,w*.55,.3,4,dark,root);for(let i=-2;i<=2;i++)box('column',i*2.5,2.2,d/2+7,.25,4.4,.25,wall,root);return root}
-building('مستشفى BioLab X',0,-28,34,23,6);building('مركز الأبحاث',-66,-25,25,18,4);building('مركز التدريب',66,-25,25,18,4);building('المختبرات الجزيئية',-66,-96,25,18,4);building('مكتبة العلوم الطبية',66,-96,25,18,4);building('مركز المحاكاة',0,-108,30,20,3);
+building('مستشفى BioLab X',0,-28,34,23,6);
+// Clearly marked central clinical laboratory beside the hospital.
+building('المختبر المركزي BioLab X',0,-72,28,20,3);
+ground('laboratory access walkway',0,-49,12,23,walk);
+box('laboratory sign board',0,8.1,-61.65,13,2.1,.28,dark);
+box('laboratory sign face',0,8.1,-61.46,12.5,1.65,.08,glass);
+building('مركز الأبحاث',-66,-25,25,18,4);building('مركز التدريب',66,-25,25,18,4);building('المختبرات الجزيئية',-66,-96,25,18,4);building('مكتبة العلوم الطبية',66,-96,25,18,4);building('مركز المحاكاة',0,-108,30,20,3);
 // Expanded city blocks around the medical campus.
 const cityPlots=[[-96,-91,18,16,6],[-45,-91,17,16,4],[54,-91,19,17,7],[105,-91,17,16,5],[-96,-42,18,17,5],[105,-42,18,17,6],[-96,8,18,17,7],[-45,8,17,16,4],[55,8,18,16,5],[105,8,18,17,8],[-96,58,18,17,5],[-45,58,18,17,7],[55,58,18,17,4],[105,58,18,17,6],[-96,108,18,16,6],[-45,108,18,16,4],[55,108,18,16,7],[105,108,18,16,5]];
 cityPlots.forEach((p,i)=>building(['السكن الطبي','مبنى تجاري','برج سكني','مركز خدمات'][i%4]+' '+(i+1),p[0],p[1],p[2],p[3],p[4]));
