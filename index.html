@@ -42,18 +42,74 @@ scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.09,.19,.21,
 const hemi=new BABYLON.HemisphericLight('hemi',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=1.15;
 const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.4),scene);sun.intensity=.7;
 const mat=(n,c)=>{let m=new BABYLON.StandardMaterial(n,scene);m.diffuseColor=BABYLON.Color3.FromHexString(c);return m};
-const grass=mat('grass','#47765c'),wall=mat('wall','#e4e5d9'),roof=mat('roof','#147d83'),wood=mat('wood','#72553c'),device=mat('device','#f4f5ef'),screen=mat('screen','#17a9b5'),path=mat('path','#687b7b');
+const grass=mat('grass','#4f8665'),wall=mat('wall','#e8e7dc'),roof=mat('roof','#167e86'),wood=mat('wood','#76583e'),device=mat('device','#f4f5ef'),screen=mat('screen','#19aab5'),road=mat('road','#303e49'),sidewalk=mat('sidewalk','#b9c8c1'),glass=mat('glass','#63b9c6'),gold=mat('gold','#e7b85b'),dark=mat('dark','#29414a'),red=mat('red','#a94f55');
 function box(n,x,y,z,w,h,d,m){let o=BABYLON.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;return o}
-let floor=BABYLON.MeshBuilder.CreateGround('ground',{width:90,height:90},scene);floor.material=grass;
-let walkway=BABYLON.MeshBuilder.CreateGround('walkway',{width:12,height:42},scene);walkway.position.set(0,.02,8);walkway.material=path;
-box('back wall',0,3,-12,22,6,.5,wall);box('left wall',-11,3,-6,.5,6,12,wall);box('right wall',11,3,-6,.5,6,12,wall);
-box('front left',-7,3,0,8,6,.5,wall);box('front right',7,3,0,8,6,.5,wall);box('entrance header',0,5.5,0,6,1,.5,roof);box('roof',0,6.2,-6,23,.4,13,roof);
-box('sign board',0,7.2,-12.4,12,1.4,.3,wood);
-const sign=BABYLON.MeshBuilder.CreatePlane('sign',{width:11,height:1.2},scene);sign.position.set(0,7.2,-12.22);
-const tex=new BABYLON.DynamicTexture('sign texture',{width:1024,height:180},scene);tex.drawText('BIO LAB',null,125,'bold 115px Arial','#ffffff','#72553c',true);
-const sm=new BABYLON.StandardMaterial('sign mat',scene);sm.diffuseTexture=tex;sign.material=sm;
-for(const x of [-6,0,6]){box('workbench',x,1,-8,4,.35,2.2,wood);box('analyzer',x,2.1,-8,2,1.8,1.5,device);box('display',x,2.25,-7.22,1.2,.7,.05,screen);box('sample rack',x+1.3,1.65,-8.6,.55,.7,.55,roof)}
-for(const x of [-30,-20,20,30])for(const z of [-25,-5,15,30]){box('tree trunk',x,.8,z,.5,1.6,.5,wood);let crown=BABYLON.MeshBuilder.CreateSphere('tree crown',{diameter:3},scene);crown.position.set(x,2.4,z);crown.material=grass}
+function sphere(n,x,y,z,d,m){let o=BABYLON.MeshBuilder.CreateSphere(n,{diameter:d,segments:8},scene);o.position.set(x,y,z);o.material=m;return o}
+function label(text,x,y,z,w=10){let p=BABYLON.MeshBuilder.CreatePlane('district sign',{width:w,height:1.5},scene);p.position.set(x,y,z);let t=new BABYLON.DynamicTexture('label '+text,{width:1024,height:180},scene);t.drawText(text,null,122,'bold 86px Arial','#ffffff','#174b52',true);let m=new BABYLON.StandardMaterial('label material '+text,scene);m.diffuseTexture=t;m.emissiveColor=new BABYLON.Color3(.22,.28,.28);p.material=m}
+function makeBuilding(name,x,z,color,kind='lab',w=18,d=15,h=9){
+ const accent=mat('accent '+name,color);
+ box(name+' base',x,.25,z,w+1,.5,d+1,sidewalk);
+ box(name+' back',x,h/2,z-d/2,w,h,.55,wall);
+ box(name+' left',x-w/2,h/2,z,.55,h,d,wall);
+ box(name+' right',x+w/2,h/2,z,.55,h,d,wall);
+ box(name+' front left',x-w*.34,h/2,z+d/2,w*.32,h,.55,wall);
+ box(name+' front right',x+w*.34,h/2,z+d/2,w*.32,h,.55,wall);
+ box(name+' front header',x,h-.7,z+d/2,w*.36,1.4,.6,accent);
+ box(name+' roof',x,h+.25,z,w+1,.5,d+1,accent);
+ box(name+' canopy',x,3.4,z+d/2+1.1,w*.48,.35,2,accent);
+ // entrance glass panels
+ box(name+' door left',x-1.05,2.1,z+d/2+.04,1.8,4,.12,glass);
+ box(name+' door right',x+1.05,2.1,z+d/2+.04,1.8,4,.12,glass);
+ // windows on visible sides
+ for(let wx=x-w*.34;wx<=x+w*.34;wx+=3.8){if(Math.abs(wx-x)<2.2)continue;box(name+' window',wx,5.1,z+d/2+.32,2.2,2.2,.12,glass);box(name+' window sill',wx,3.95,z+d/2+.4,2.5,.18,.2,accent)}
+ label(name,x,h+1.9,z+d/2+.42,Math.min(w,14));
+ // external AC and planters
+ box(name+' planter',x-w/2-1,1,z+d/2-1,2,.7,1.5,wood);
+ sphere(name+' shrub',x-w/2-1,1.8,z+d/2-1,1.8,grass);
+ if(kind==='lab'){
+  for(const dx of [-w*.25,0,w*.25]){
+   box(name+' bench',x+dx,1.15,z-2,4,.35,2.5,wood);
+   box(name+' analyzer',x+dx,2.4,z-2,1.8,2.1,1.5,device);
+   box(name+' analyzer screen',x+dx,2.55,z-1.2,1.1,.65,.06,screen);
+   box(name+' sample tray',x+dx+1.25,1.9,z-2.6,.55,.8,.6,red);
+  }
+ }
+}
+function tree(x,z){box('tree trunk',x,1.1,z,.65,2.2,.65,wood);sphere('tree crown',x,3,z,3.5,grass);sphere('tree crown small',x-.8,3.3,z-.3,2.4,grass)}
+function lamp(x,z){box('lamp post',x,3.1,z,.18,6.2,.18,dark);box('lamp arm',x+.65,6,z,.12,.12,1.3,dark);sphere('lamp light',x+1.2,5.8,z,.65,gold)}
+// أرض المدينة وشبكة الشوارع
+let floor=BABYLON.MeshBuilder.CreateGround('city green',{width:180,height:180},scene);floor.material=grass;
+for(const z of [-55,-20,15,50]){let r=BABYLON.MeshBuilder.CreateGround('east west avenue',{width:170,height:12},scene);r.position.set(0,.025,z);r.material=road;for(let x=-78;x<80;x+=12)box('road dash',x,.06,z,5,.035,.22,gold);let s1=BABYLON.MeshBuilder.CreateGround('north sidewalk',{width:170,height:2.2},scene);s1.position.set(0,.04,z-7.1);s1.material=sidewalk;let s2=BABYLON.MeshBuilder.CreateGround('south sidewalk',{width:170,height:2.2},scene);s2.position.set(0,.04,z+7.1);s2.material=sidewalk}
+for(const x of [-55,-20,20,55]){let r=BABYLON.MeshBuilder.CreateGround('north south avenue',{width:12,height:170},scene);r.position.set(x,.03,0);r.material=road;for(let z=-78;z<80;z+=12)box('road dash',x,.065,z,.22,.035,5,gold)}
+// الساحة المركزية والنافورة
+let plaza=BABYLON.MeshBuilder.CreateGround('central plaza',{width:30,height:24},scene);plaza.position.set(0,.05,14);plaza.material=sidewalk;
+let pool=BABYLON.MeshBuilder.CreateCylinder('fountain pool',{diameter:8,height:.55,tessellation:24},scene);pool.position.set(0,.35,14);pool.material=glass;
+let fountain=BABYLON.MeshBuilder.CreateCylinder('fountain center',{diameter:2.2,height:2.5,tessellation:16},scene);fountain.position.set(0,1.5,14);fountain.material=roof;
+sphere('fountain top',0,3,14,1.4,glass);
+label('BIO LAB CITY',0,9,25,16);
+// المجمع الطبي الرئيسي عند نهاية الشارع
+makeBuilding('BIO LAB CENTER',0,-12,'#147e83','lab',24,18,11);
+makeBuilding('HEMATOLOGY',-36,-12,'#a74f5c','lab',18,15,9);
+makeBuilding('CLINICAL CHEMISTRY',36,-12,'#188c9a','lab',20,15,9);
+makeBuilding('MICROBIOLOGY',-36,-48,'#b27b35','lab',19,16,9);
+makeBuilding('MOLECULAR PCR',0,-48,'#7656ae','lab',20,16,9);
+makeBuilding('MICROSCOPY',36,-48,'#4d946e','lab',19,16,9);
+makeBuilding('TRAINING ACADEMY',-62,24,'#3f81a5','academy',20,17,10);
+makeBuilding('RESEARCH CENTER',62,24,'#6575a9','academy',20,17,10);
+makeBuilding('STUDENT SERVICES',-62,-48,'#9b7950','academy',17,14,8);
+makeBuilding('QUALITY CONTROL',62,-48,'#4a8b87','lab',18,15,9);
+// مبانٍ مدنية صغيرة لإعطاء إحساس مدينة
+makeBuilding('CAFE',-62,60,'#b87545','shop',15,13,7);
+makeBuilding('LIBRARY',-28,60,'#4d7895','shop',16,13,8);
+makeBuilding('MEDICAL STORE',28,60,'#548a72','shop',16,13,8);
+makeBuilding('CLINIC',62,60,'#a65e66','shop',16,13,8);
+// أشجار ومقاعد وإنارة على الأرصفة
+for(const z of [-68,-34,0,34,68])for(const x of [-78,-68,-48,-24,24,48,68,78]){tree(x,z);if((x+z)%2===0)lamp(x+3,z+5)}
+for(const x of [-12,12])for(const z of [4,24]){box('park bench',x,1,z,4,.45,1.2,wood);tree(x*2,z)}
+// مواقف سيارات مبسطة قرب المباني
+for(const x of [-43,-31,31,43])for(const z of [4,-31]){box('parking bay',x,.04,z,2.8,.025,5,white)}
+// أسوار منخفضة عند أطراف المدينة
+for(let x=-84;x<=84;x+=12){box('boundary planter',x,.45,-83,7,.9,1.2,wood);tree(x,-85)}
 camera=new BABYLON.FreeCamera('player',new BABYLON.Vector3(0,2,18),scene);camera.setTarget(new BABYLON.Vector3(0,2,-8));camera.minZ=.1;camera.inertia=0;scene.activeCamera=camera;
 scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(engine.getDeltaTime()/16.67,2),f=camera.getDirection(BABYLON.Axis.Z),r=camera.getDirection(BABYLON.Axis.X);f.y=0;r.y=0;f.normalize();r.normalize();camera.position.addInPlace(f.scale(my*.15*dt)).addInPlace(r.scale(mx*.15*dt));near=!inside&&Math.hypot(camera.position.x,camera.position.z-2)<9;$('enter').disabled=!near;$('exit').disabled=!inside;$('hint').textContent=inside?'أنت داخل المختبر — اضغط خروج':near?'اقتربت من المختبر — اضغط دخول':'عصا اليسار للحركة · اسحب يمين الشاشة للنظر'});
 $('enter').onclick=()=>{if(!near)return;inside=true;camera.position.set(0,2,1);camera.setTarget(new BABYLON.Vector3(0,2,-8))};
