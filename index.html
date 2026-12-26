@@ -16,7 +16,7 @@
 #look{position:fixed;right:0;bottom:0;width:58vw;height:58vh;z-index:2;touch-action:none}
 #actions{position:fixed;right:15px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;z-index:5}
 button{background:#087e69;color:white;border:1px solid #ffffff70;border-radius:14px;padding:12px 15px;font-size:14px;font-weight:700;min-width:94px}
-button:disabled{opacity:.4}#actions button{backdrop-filter:blur(8px);box-shadow:0 5px 16px #001a2244}#viewBtn{background:#123d50}
+button:disabled{opacity:.4}#actions button{backdrop-filter:blur(8px);box-shadow:0 5px 16px #001a2244}#viewBtn{background:#123d50}#sprintBtn{background:#a85b22;touch-action:none;user-select:none}#sprintBtn.active{background:#d88a32;transform:scale(.96)}
 #loading{position:fixed;inset:0;background:#102b35;display:grid;place-items:center;text-align:center;padding:24px;z-index:10}
 #loading small{display:block;opacity:.8;margin-top:10px;line-height:1.7}
 #err{color:#ffd0d0;max-width:300px;margin-top:10px}
@@ -27,7 +27,7 @@ button:disabled{opacity:.4}#actions button{backdrop-filter:blur(8px);box-shadow:
 <div id="top"><div class="pill"><b>🧬 BioLab X World</b></div><div class="pill" id="status">جاري التحميل</div></div>
 <div id="hint">عصا اليسار للحركة · اسحب يمين الشاشة للنظر</div>
 <div id="look"></div><div id="stick"><div id="knob"></div></div>
-<div id="actions"><button id="viewBtn">تبديل المنظور: ثالث</button><button id="enter" disabled>دخول المختبر</button><button id="exit" disabled>خروج</button></div>
+<div id="actions"><button id="viewBtn">تبديل المنظور: ثالث</button><button id="sprintBtn">اضغط للجري</button><button id="enter" disabled>دخول المختبر</button><button id="exit" disabled>خروج</button></div>
 <div id="loading"><div><div style="font-size:42px">🧪</div><b>أهلاً بك في BioLab X World</b><small>نحمّل العالم ثلاثي الأبعاد…<br>يرجى الانتظار مع اتصال الإنترنت.</small><div id="err"></div></div></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script>
@@ -196,11 +196,14 @@ for(const [x,side] of [[-.2,'left'],[.2,'right']]){
 }
 const camera=new BABYLON.FreeCamera('follow camera',new BABYLON.Vector3(0,6,78),scene);
 camera.minZ=.1;camera.fov=.9;camera.inertia=0;camera.angularSensibility=1800;scene.activeCamera=camera;
-let yaw=Math.PI,pitch=.12,viewMode=2,walkTime=0;
-const viewNames=['أول','ثاني','ثالث'];
+let yaw=Math.PI,pitch=.12,viewMode=2,walkTime=0,sprinting=false;
+const viewNames=['أول','خلف الكتف','ثالث'];
 function applyView(){ $('viewBtn').textContent='تبديل المنظور: '+viewNames[viewMode]; }
 applyView();
 $('viewBtn').onclick=()=>{viewMode=(viewMode+1)%3;applyView()};
+const sprintBtn=$('sprintBtn');
+sprintBtn.addEventListener('pointerdown',e=>{e.preventDefault();sprinting=true;sprintBtn.classList.add('active')});
+for(const ev of ['pointerup','pointercancel','pointerleave'])sprintBtn.addEventListener(ev,()=>{sprinting=false;sprintBtn.classList.remove('active')});
 function updateCamera(){
  const target=player.position.add(new BABYLON.Vector3(0,viewMode===0?2.55:2.1,0));
  const distance=viewMode===1?3.8:viewMode===2?7.5:0;
@@ -211,7 +214,7 @@ function updateCamera(){
   camera.rotation.set(pitch,yaw,0);
  }else{
   const desired=target.subtract(forward.scale(distance)).add(new BABYLON.Vector3(0,height,0));
-  camera.position= BABYLON.Vector3.Lerp(camera.position,desired,.22);
+  camera.position= BABYLON.Vector3.Lerp(camera.position,desired,1-Math.exp(-12*dt));
   camera.setTarget(target.add(forward.scale(2.2)));
  }
  // hide avatar only in first-person view
@@ -225,9 +228,9 @@ scene.onBeforeRenderObservable.add(()=>{
  const movement=forward.scale(my).add(right.scale(mx));
  const moving=movement.length()>.08;
  if(moving){
-  movement.normalize();player.position.addInPlace(movement.scale(7*dt));
+  movement.normalize();player.position.addInPlace(movement.scale((sprinting?15:10)*dt));
   player.rotation.y=Math.atan2(movement.x,movement.z);
-  walkTime+=dt*10;
+  walkTime+=dt*(sprinting?15:11);
   leftLeg.rotation.x=Math.sin(walkTime)*.62;rightLeg.rotation.x=-Math.sin(walkTime)*.62;
   leftArm.rotation.x=-Math.sin(walkTime)*.48;rightArm.rotation.x=Math.sin(walkTime)*.48;
  }else{
