@@ -47,48 +47,54 @@ function box(n,x,y,z,w,h,d,m){let o=BABYLON.MeshBuilder.CreateBox(n,{width:w,hei
 function sphere(n,x,y,z,d,m){let o=BABYLON.MeshBuilder.CreateSphere(n,{diameter:d,segments:8},scene);o.position.set(x,y,z);o.material=m;return o}
 function label(text,x,y,z,w=10){let p=BABYLON.MeshBuilder.CreatePlane('district sign',{width:w,height:1.5},scene);p.position.set(x,y,z);let t=new BABYLON.DynamicTexture('label '+text,{width:1024,height:180},scene);t.drawText(text,null,122,'bold 86px Arial','#ffffff','#174b52',true);let m=new BABYLON.StandardMaterial('label material '+text,scene);m.diffuseTexture=t;m.emissiveColor=new BABYLON.Color3(.22,.28,.28);p.material=m}
 function makeBuilding(name,x,z,color,kind='lab',w=18,d=15,h=9){
- const accent=mat('accent '+name,color),trim=mat('trim '+name,'#f7f6ee'),frame=mat('frame '+name,'#31515a'),glassFront=mat('glass '+name,'#78c8d0');
- glassFront.diffuseColor=new BABYLON.Color3(.28,.68,.74);glassFront.specularColor=new BABYLON.Color3(.9,.95,1);glassFront.alpha=.88;
- box(name+' podium',x,.3,z,w+2,.6,d+2,sidewalk);
- // main volume and architectural roof parapet
- box(name+' main volume',x,h/2,z,w,h,d,wall);
- box(name+' roof fascia',x,h+.18,z,w+1,.36,d+1,accent);
- box(name+' roof cap',x,h+.42,z,w-.6,.12,d-.6,trim);
- // front architectural frame, recessed entrance and glazing
- box(name+' left facade pier',x-w/2+.55,h/2,z+d/2+.12,1.1,h,.42,trim);
- box(name+' right facade pier',x+w/2-.55,h/2,z+d/2+.12,1.1,h,.42,trim);
- box(name+' entrance header',x,h-.55,z+d/2+.18,w*.43,1.1,.55,accent);
- box(name+' entrance recess',x,2.35,z+d/2+.22,w*.38,4.7,.18,frame);
- box(name+' glass entry left',x-1.05,2.35,z+d/2+.34,1.85,4.25,.12,glassFront);
- box(name+' glass entry right',x+1.05,2.35,z+d/2+.34,1.85,4.25,.12,glassFront);
- box(name+' door handle',x+.72,2.25,z+d/2+.43,.07,1.1,.08,gold);
- // two-storey visual rhythm: horizontal floor bands and repeated windows
- for(const y of [3.9,6.8]){
-  box(name+' belt course',x,y,z+d/2+.28,w-.8,.16,.24,trim);
-  for(let wx=x-w*.38;wx<=x+w*.38;wx+=Math.max(2.8,w/5)){
-   if(Math.abs(wx-x)<2.35)continue;
-   box(name+' window frame',wx,y+1.05,z+d/2+.22,2.25,1.95,.2,frame);
-   box(name+' glazed window',wx,y+1.05,z+d/2+.34,1.92,1.62,.08,glassFront);
-   box(name+' window mullion',wx,y+1.05,z+d/2+.4,.08,1.62,.05,trim);
-   box(name+' window sill',wx,y+.02,z+d/2+.39,2.45,.14,.3,accent);
+ const accent=mat('accent '+name,color),ivory=mat('ivory '+name,'#f4f6f5'),frame=mat('frame '+name,'#c5d5dc'),glassFront=mat('curtain glass '+name,'#397fa2');
+ glassFront.diffuseColor=new BABYLON.Color3(.12,.38,.57);glassFront.specularColor=new BABYLON.Color3(.95,.98,1);glassFront.alpha=.94;
+ const glassLight=mat('light glass '+name,'#8cc6d7');
+ box(name+' landscaped podium',x,.28,z,w+3,.56,d+3,sidewalk);
+ box(name+' architectural body',x,h/2,z,w,h,d,ivory);
+ // alternating modern facade wings create depth
+ box(name+' left vertical wing',x-w*.31,h*.52,z+d/2+.16,w*.34,h*.96,.34,ivory);
+ box(name+' right vertical wing',x+w*.31,h*.52,z+d/2+.16,w*.34,h*.96,.34,ivory);
+ box(name+' roof overhang',x,h+.22,z,w+1.8,.44,d+1.8,ivory);
+ box(name+' roof accent band',x,h+.48,z,w+1.2,.12,d+1.2,accent);
+ // continuous curtain-wall facade divided into precise window modules
+ const floors=Math.max(2,Math.round(h/3.2));
+ const floorH=h/floors;
+ for(let row=0;row<floors;row++){
+  const y=floorH*(row+.5);
+  box(name+' horizontal slab line',x,y,z+d/2+.24,w-.5,.12,.2,frame);
+  const count=Math.max(4,Math.floor(w/2.6));
+  for(let j=0;j<count;j++){
+   const wx=x-w/2+1.35+j*((w-2.7)/(count-1));
+   if(Math.abs(wx-x)<1.2 && row===0)continue;
+   box(name+' window mullion frame',wx,y,z+d/2+.28,1.95,floorH*.72,.14,frame);
+   box(name+' blue glazing',wx,y,z+d/2+.37,1.72,floorH*.61,.055,(j+row)%4===0?glassLight:glassFront);
+   box(name+' vertical mullion',wx,y,z+d/2+.42,.055,floorH*.61,.035,ivory);
   }
  }
- // side windows add depth when walking past the building
- for(let zz=z-d*.34;zz<=z+d*.34;zz+=3.7){
-  box(name+' side window frame',x+w/2+.12,5.1,zz, .18,2.2,2.25,frame);
-  box(name+' side glazing',x+w/2+.24,5.1,zz,.08,1.9,1.9,glassFront);
+ // side curtain wall
+ for(let row=0;row<floors;row++)for(let j=0;j<Math.max(3,Math.floor(d/3));j++){
+  const zz=z-d/2+1.5+j*((d-3)/Math.max(1,Math.floor(d/3)-1));
+  box(name+' side glazing',x+w/2+.19,(row+.5)*floorH,zz,.07,floorH*.64,2.0,glassFront);
+  box(name+' side mullion',x+w/2+.24,(row+.5)*floorH,zz,.05,floorH*.64,.06,ivory);
  }
- // broad entrance canopy, support columns and stairs
- box(name+' canopy',x,4.75,z+d/2+1.25,w*.56,.28,2.6,accent);
- for(const dx of [-w*.24,w*.24])box(name+' canopy column',x+dx,2.3,z+d/2+2.25,.28,4.6,.28,trim);
- for(let i=0;i<3;i++)box(name+' entry step '+i,x, .18+i*.12,z+d/2+2.5+i*.55,w*.42,.22,.65,trim);
- // roof plant room and HVAC units
- box(name+' rooftop plant room',x-w*.28,h+.95,z-d*.18,w*.28,1.1,d*.3,wall);
- for(const dx of [-w*.22,w*.22]){box(name+' rooftop HVAC',x+dx,h+.85,z-d*.28,1.8,.8,1.4,frame);box(name+' HVAC grille',x+dx,h+.86,z-d*.28+.72,1.3,.45,.05,trim)}
- // illuminated identity sign
- label(name,x,h+1.75,z+d/2+.55,Math.min(w,14));
- // landscaped frontage
- for(const dx of [-w*.39,w*.39]){box(name+' planter',x+dx,.55,z+d/2+2.8,2.5,1,1.5,wood);sphere(name+' ornamental shrub',x+dx,1.35,z+d/2+2.8,1.45,grass)}
+ // signature floating entrance canopy and glass lobby
+ box(name+' lobby portal',x,2.2,z+d/2+.3,w*.43,4.4,.22,glassFront);
+ box(name+' lobby frame',x,4.55,z+d/2+.48,w*.5,.24,.65,accent);
+ box(name+' floating canopy',x,4.8,z+d/2+1.45,w*.64,.28,3.0,accent);
+ for(const dx of [-w*.27,w*.27])box(name+' canopy support',x+dx,2.35,z+d/2+2.7,.2,4.7,.2,ivory);
+ for(let step=0;step<4;step++)box(name+' broad entry stair',x,.12+step*.1,z+d/2+2.8+step*.55,w*.5,.2,.7,ivory);
+ // roof garden strips and mechanical penthouse
+ box(name+' rooftop garden bed',x+w*.22,h+.62,z,w*.35,.22,d*.55,grass);
+ box(name+' rooftop plant room',x-w*.24,h+1.05,z-d*.15,w*.28,1.2,d*.35,ivory);
+ for(const dx of [-w*.22,w*.22])box(name+' rooftop HVAC',x+dx,h+.95,z-d*.3,1.6,.65,1.25,frame);
+ // clean district sign above entrance
+ label(name,x,h+1.65,z+d/2+.65,Math.min(w,14));
+ // landscape edge: low planters, ornamental trees
+ for(const dx of [-w*.42,w*.42]){
+  box(name+' long planter',x+dx,.42,z+d/2+3.4,3.1,.8,1.5,wood);
+  sphere(name+' ornamental canopy',x+dx,1.45,z+d/2+3.4,1.45,grass);
+ }
  if(kind==='lab'){
   for(const dx of [-w*.25,0,w*.25]){
    box(name+' workbench',x+dx,1.15,z-2,4,.35,2.5,wood);
@@ -130,6 +136,26 @@ for(const z of [-68,-34,0,34,68])for(const x of [-78,-68,-48,-24,24,48,68,78]){t
 for(const x of [-12,12])for(const z of [4,24]){box('park bench',x,1,z,4,.45,1.2,wood);tree(x*2,z)}
 // مواقف سيارات مبسطة قرب المباني
 for(const x of [-43,-31,31,43])for(const z of [4,-31]){box('parking bay',x,.04,z,2.8,.025,5,white)}
+// أبراج أكاديمية وبحثية حديثة في الخلفية لتكوين حرم طبي كبير
+makeBuilding('UNIVERSITY TOWER',-58,-82,'#2e7197','academy',25,19,22);
+makeBuilding('ADVANCED RESEARCH',-18,-84,'#3b8498','academy',23,18,18);
+makeBuilding('MEDICAL SCIENCES',25,-84,'#356f9b','academy',24,19,21);
+makeBuilding('SPECIALIST HOSPITAL',63,-82,'#347c89','academy',26,20,24);
+// مباني أجنحة متصلة وممرات زجاجية مرتفعة
+box('skybridge west',-18,7,-66,24,1.2,3,glass);
+box('skybridge east',25,8,-66,26,1.2,3,glass);
+// سيارات صغيرة في الشوارع ومواقف الحرم
+function car(x,z,color){
+ const body=mat('car body '+x+' '+z,color),win=mat('car glass '+x+' '+z,'#244c64');
+ box('vehicle chassis',x,.72,z,4.4,.85,2.05,body);
+ box('vehicle cabin',x,1.38,z-.12,2.35,.72,1.72,win);
+ for(const dx of [-1.45,1.45])for(const dz of [-.92,.92]){
+  let wheel=BABYLON.MeshBuilder.CreateCylinder('vehicle wheel',{diameter:.82,height:.28,tessellation:12},scene);
+  wheel.rotation.z=Math.PI/2;wheel.position.set(x+dx,.48,z+dz);wheel.material=dark;
+ }
+ box('vehicle front light',x, .88,z+1.05,.55,.22,.06,gold);
+}
+car(-47,-2,'#f4f5f3');car(48,4,'#2d7c9c');car(-12,31,'#c5d1d5');car(18,-34,'#d7e1e5');car(70,30,'#f0f0e9');
 // أسوار منخفضة عند أطراف المدينة
 for(let x=-84;x<=84;x+=12){box('boundary planter',x,.45,-83,7,.9,1.2,wood);tree(x,-85)}
 // نقطة البداية عند بوابة المدينة، بإطلالة واسعة على الساحة والمجمعات
