@@ -39,14 +39,21 @@ if(!window.BABYLON){fail('لم يتم تحميل محرك 3D. تأكد من ال
 try{
 engine=new BABYLON.Engine(canvas,true,{antialias:true,adaptToDeviceRatio:true});
 scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.62,.79,.84,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogColor=new BABYLON.Color3(.62,.79,.84);scene.fogDensity=.0018;
-const hemi=new BABYLON.HemisphericLight('hemi',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=1.15;
-const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.4),scene);sun.intensity=.7;
+const hemi=new BABYLON.HemisphericLight('hemi',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.82;hemi.groundColor=new BABYLON.Color3(.28,.34,.38);
+const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.45,-1,.3),scene);sun.position=new BABYLON.Vector3(-35,70,-20);sun.intensity=1.25;
+sun.diffuse=new BABYLON.Color3(1,.94,.82);
+const shadowGen=new BABYLON.ShadowGenerator(1024,sun);shadowGen.useBlurExponentialShadowMap=true;shadowGen.blurKernel=24;shadowGen.setDarkness(.22);
 const mat=(n,c)=>{let m=new BABYLON.StandardMaterial(n,scene);m.diffuseColor=BABYLON.Color3.FromHexString(c);return m};
 const grass=mat('grass','#4f8665'),wall=mat('wall','#e8e7dc'),roof=mat('roof','#167e86'),wood=mat('wood','#76583e'),device=mat('device','#f4f5ef'),screen=mat('screen','#19aab5'),road=mat('road','#303e49'),sidewalk=mat('sidewalk','#b9c8c1'),glass=mat('glass','#63b9c6'),gold=mat('gold','#e7b85b'),dark=mat('dark','#29414a'),red=mat('red','#a94f55'),white=mat('white','#f4f5ef');
-function box(n,x,y,z,w,h,d,m){let o=BABYLON.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;return o}
+function box(n,x,y,z,w,h,d,m){let o=BABYLON.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;if(m!==grass&&m!==road&&m!==sidewalk&&m!==glass){o.receiveShadows=true;if(n.includes('body')||n.includes('architectural'))shadowGen.addShadowCaster(o)}return o}
 function sphere(n,x,y,z,d,m){let o=BABYLON.MeshBuilder.CreateSphere(n,{diameter:d,segments:8},scene);o.position.set(x,y,z);o.material=m;return o}
 function label(text,x,y,z,w=10){let p=BABYLON.MeshBuilder.CreatePlane('district sign',{width:w,height:1.5},scene);p.position.set(x,y,z);let t=new BABYLON.DynamicTexture('label '+text,{width:1024,height:180},scene);t.drawText(text,null,122,'bold 86px Arial','#ffffff','#174b52',true);let m=new BABYLON.StandardMaterial('label material '+text,scene);m.diffuseTexture=t;m.emissiveColor=new BABYLON.Color3(.22,.28,.28);p.material=m}
 function makeBuilding(name,x,z,color,kind='lab',w=18,d=15,h=9){
+ const facadeTexture=new BABYLON.DynamicTexture('facade texture '+name,{width:512,height:512},scene);
+ const ctx=facadeTexture.getContext();ctx.fillStyle='#173c53';ctx.fillRect(0,0,512,512);
+ for(let yy=12;yy<512;yy+=92){for(let xx=12;xx<512;xx+=82){ctx.fillStyle=((xx+yy)%3===0)?'#8cc5d7':'#4d8ca8';ctx.fillRect(xx,yy,66,65);ctx.strokeStyle='#dce8e9';ctx.lineWidth=5;ctx.strokeRect(xx,yy,66,65);ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(xx+5,yy+5,18,54)}}
+ facadeTexture.update();
+ const facadeMat=new BABYLON.StandardMaterial('facade material '+name,scene);facadeMat.diffuseTexture=facadeTexture;facadeMat.specularColor=new BABYLON.Color3(.75,.85,.92);facadeMat.specularPower=96;
  const accent=mat('accent '+name,color),ivory=mat('ivory '+name,'#f4f6f5'),frame=mat('frame '+name,'#c5d5dc'),glassFront=mat('curtain glass '+name,'#397fa2');
  glassFront.diffuseColor=new BABYLON.Color3(.12,.38,.57);glassFront.specularColor=new BABYLON.Color3(.95,.98,1);glassFront.alpha=.94;
  const glassLight=mat('light glass '+name,'#8cc6d7');
@@ -136,6 +143,18 @@ for(const z of [-68,-34,0,34,68])for(const x of [-78,-68,-48,-24,24,48,68,78]){t
 for(const x of [-12,12])for(const z of [4,24]){box('park bench',x,1,z,4,.45,1.2,wood);tree(x*2,z)}
 // مواقف سيارات مبسطة قرب المباني
 for(const x of [-43,-31,31,43])for(const z of [4,-31]){box('parking bay',x,.04,z,2.8,.025,5,white)}
+// ساحة دخول رئيسية بتصميم حضري حديث
+const entryCanopy=box('grand entrance canopy',0,5.5,34,34,.5,8,roof);
+for(const x of [-15,15])box('grand canopy pillar',x,2.8,34,.65,5.6,.65,white);
+for(let i=-4;i<=4;i++)box('plaza paving strip',i*3,.07,27,2.7,.08,13,(i%2===0?sidewalk:wall));
+// أحواض أشجار طويلة ومقاعد حضرية
+for(const x of [-24,-16,16,24]){box('linear planter',x,.5,29,5,1,2.5,wood);sphere('landscape tree crown',x,2.2,29,2.8,grass);box('public bench',x+3,.75,31,2.4,.35,.7,dark)}
+// واجهة زجاجية مميزة للمجمع المركزي
+for(let floor=0;floor<3;floor++){
+ const y=2+floor*3.1;
+ box('central glass band',0,y,-2,17,2.5,.18,glass);
+ for(let x=-8;x<=8;x+=2)box('central glass mullion',x,y,-1.86,.12,2.5,.12,white);
+}
 // أبراج أكاديمية وبحثية حديثة في الخلفية لتكوين حرم طبي كبير
 makeBuilding('UNIVERSITY TOWER',-58,-82,'#2e7197','academy',25,19,22);
 makeBuilding('ADVANCED RESEARCH',-18,-84,'#3b8498','academy',23,18,18);
@@ -175,7 +194,7 @@ const leftArm=limb('left arm',player,-.49,2.15,0,.22,.9,.25,uniform),rightArm=li
 for(const [x,side] of [[-.2,'left'],[.2,'right']]){
  const foot=BABYLON.MeshBuilder.CreateBox(side+' shoe',{width:.34,height:.18,depth:.55},scene);foot.parent=player;foot.position.set(x,.12,.12);foot.material=shoe;
 }
-const camera=new BABYLON.FreeCamera('follow camera',new BABYLON.Vector3(0,5,73),scene);
+const camera=new BABYLON.FreeCamera('follow camera',new BABYLON.Vector3(0,6,78),scene);
 camera.minZ=.1;camera.fov=.9;camera.inertia=0;camera.angularSensibility=1800;scene.activeCamera=camera;
 let yaw=Math.PI,pitch=.12,viewMode=2,walkTime=0;
 const viewNames=['أول','ثاني','ثالث'];
