@@ -133,15 +133,45 @@ engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>en
 say('العالم جاهز للتجربة',100);$('loading').style.display='none';
 }catch(e){console.error(e);say('تعذر تحميل أحد الأصول: '+(e.message||e));$('loadText').textContent='تعذر تحميل المجسمات: '+(e.message||e)+' — أرسل هذه الرسالة لي حتى أصلح المصدر.';$('loading').style.display='grid'}
 const stick=$('stick'),knob=$('knob');
-function updateStick(e){const r=stick.getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,n=Math.hypot(x,y),k=n>38?38/n:1;x*=k;y*=k;mx=x/38;my=-y/38;knob.style.transform='translate('+x+'px,'+y+'px)'}
-function resetStick(){mx=my=0;knob.style.transform='translate(0,0)'}
-stick.addEventListener('pointerdown',e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);updateStick(e)});
-stick.addEventListener('pointermove',e=>{if(e.buttons)updateStick(e)});
-stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
-let lookId=null,lx=0,ly=0;const look=$('look');
-look.addEventListener('pointerdown',e=>{e.preventDefault();look.setPointerCapture(e.pointerId);lookId=e.pointerId;lx=e.clientX;ly=e.clientY});
-look.addEventListener('pointermove',e=>{if(lookId!==e.pointerId)return;yaw+=(e.clientX-lx)*.0045;pitch=B.Scalar.Clamp(pitch+(e.clientY-ly)*.0018,-.35,.5);lx=e.clientX;ly=e.clientY});
-look.addEventListener('pointerup',()=>lookId=null);look.addEventListener('pointercancel',()=>lookId=null);
+let stickPointer=null,lookPointer=null;
+function updateStick(e){
+ const r=stick.getBoundingClientRect();
+ let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+ const n=Math.hypot(x,y),limit=42;
+ if(n>limit){x=x/n*limit;y=y/n*limit}
+ mx=x/limit;my=-y/limit;
+ if(Math.abs(mx)<.12)mx=0;if(Math.abs(my)<.12)my=0;
+ knob.style.transform='translate('+x+'px,'+y+'px)';
+}
+function resetStick(){stickPointer=null;mx=my=0;knob.style.transform='translate(0,0)'}
+stick.addEventListener('pointerdown',e=>{
+ e.preventDefault();stickPointer=e.pointerId;
+ try{stick.setPointerCapture(e.pointerId)}catch(_){}
+ updateStick(e);
+});
+stick.addEventListener('pointermove',e=>{if(stickPointer===e.pointerId){e.preventDefault();updateStick(e)}});
+stick.addEventListener('pointerup',e=>{if(stickPointer===e.pointerId)resetStick()});
+stick.addEventListener('pointercancel',resetStick);
+stick.addEventListener('lostpointercapture',resetStick);
+let lx=0,ly=0;const look=$('look');
+look.addEventListener('pointerdown',e=>{
+ e.preventDefault();lookPointer=e.pointerId;lx=e.clientX;ly=e.clientY;
+ try{look.setPointerCapture(e.pointerId)}catch(_){}
+});
+look.addEventListener('pointermove',e=>{
+ if(lookPointer!==e.pointerId)return;
+ e.preventDefault();
+ yaw+=(e.clientX-lx)*.006;
+ pitch=B.Scalar.Clamp(pitch+(e.clientY-ly)*.0022,-.45,.65);
+ lx=e.clientX;ly=e.clientY;
+});
+function stopLook(e){if(lookPointer===e.pointerId)lookPointer=null}
+look.addEventListener('pointerup',stopLook);look.addEventListener('pointercancel',stopLook);look.addEventListener('lostpointercapture',()=>lookPointer=null);
+// Prevent browser gestures from stealing joystick/look input on Android.
+for(const el of [stick,look,$('camera'),$('run')]){
+ el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+
 })();
 </script>
 </body></html>
