@@ -3,7 +3,6 @@ on:
   push:
     paths-ignore:
       - "assets/biolabx_campus.glb"
-      - ".github/workflows/store-campus-model.yml"
 permissions:
   contents: write
 jobs:
