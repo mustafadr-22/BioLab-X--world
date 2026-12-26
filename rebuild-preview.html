@@ -36,7 +36,7 @@ if(!window.BABYLON){$('status').textContent='تعذر تحميل محرك 3D. ا
 const B= BABYLON;
 let engine,scene,camera,player=null,avatarRoot=null,animGroups=[],activeAnim=null;
 let yaw=Math.PI,pitch=.16,viewMode=2,mx=0,my=0,sprinting=false,walkBlend=0,lastTime=0;
-const hospitalURL='https://tevy.dev/models/hospital-building/v2/lod1.glb';
+const hospitalURL='https://tevy.dev/models/hospital-building/v2/lod0.glb';
 const humanURL='https://www.innerscene.com/api/library/locomotion-collection-jordan-3d-person-animated-911f1584/download';
 function say(t,p){$('status').textContent=t;if(p!==undefined)$('bar').style.width=p+'%'}
 function material(name,color,rough=.8){const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=rough;return m}
@@ -44,7 +44,7 @@ function box(name,x,y,z,w,h,d,mat){const m=B.MeshBuilder.CreateBox(name,{width:w
 function ground(name,x,z,w,d,mat){const m=B.MeshBuilder.CreateGround(name,{width:w,height:d},scene);m.position.set(x,.01,z);m.material=mat;return m}
 function tree(x,z){const trunk=B.MeshBuilder.CreateCylinder('tree trunk',{height:2.2,diameter:.28},scene);trunk.position.set(x,1.1,z);trunk.material=wood;const crown=B.MeshBuilder.CreateSphere('tree crown',{diameter:2.5,segments:12},scene);crown.position.set(x,2.65,z);crown.material=leaf;const crown2=B.MeshBuilder.CreateSphere('tree crown upper',{diameter:1.7,segments:12},scene);crown2.position.set(x+.45,3.15,z-.2);crown2.material=leaf}
 function makeLamp(x,z){const pole=B.MeshBuilder.CreateCylinder('street light',{height:5,diameter:.12},scene);pole.position.set(x,2.5,z);pole.material=metal;const head=B.MeshBuilder.CreateBox('lamp head',{width:.7,height:.16,depth:.3},scene);head.position.set(x,5,z);head.material=light}
-async function loadModel(url,name,progress){return await B.SceneLoader.ImportMeshAsync(null,'',url,scene,(evt)=>{if(evt.lengthComputable&&progress)progress(evt.loaded/evt.total)},'.glb')}
+async function loadModel(url,name,progress){const task=B.SceneLoader.ImportMeshAsync(null,'',url,scene,(evt)=>{if(evt.lengthComputable&&progress)progress(evt.loaded/evt.total)},'.glb');const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة تحميل '+name+'؛ المصدر الخارجي لم يستجب خلال 25 ثانية')),25000));return await Promise.race([task,timeout])}
 try{
 engine=new B.Engine(canvas,true,{antialias:true,adaptToDeviceRatio:true,preserveDrawingBuffer:false, stencil:true});
 scene=new B.Scene(engine);scene.clearColor=new B.Color4(.64,.76,.81,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0014;scene.fogColor=new B.Color3(.64,.76,.81);
@@ -113,7 +113,7 @@ scene.onBeforeRenderObservable.add(()=>{
 });
 engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
 say('العالم جاهز للتجربة',100);$('loading').style.display='none';
-}catch(e){console.error(e);say('تعذر تحميل أحد الأصول: '+(e.message||e));$('loadText').textContent='فشل تحميل المجسمات. قد يمنع مصدر خارجي الوصول من المتصفح.';$('loading').style.display='grid'}
+}catch(e){console.error(e);say('تعذر تحميل أحد الأصول: '+(e.message||e));$('loadText').textContent='تعذر تحميل المجسمات: '+(e.message||e)+' — أرسل هذه الرسالة لي حتى أصلح المصدر.';$('loading').style.display='grid'}
 const stick=$('stick'),knob=$('knob');
 function updateStick(e){const r=stick.getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,n=Math.hypot(x,y),k=n>38?38/n:1;x*=k;y*=k;mx=x/38;my=-y/38;knob.style.transform='translate('+x+'px,'+y+'px)'}
 function resetStick(){mx=my=0;knob.style.transform='translate(0,0)'}
