@@ -63,23 +63,41 @@ const fountain=B.MeshBuilder.CreateCylinder('reflecting pool',{diameter:13,heigh
 const fountainCore=B.MeshBuilder.CreateCylinder('fountain core',{diameter:2.2,height:1.4,tessellation:32},scene);fountainCore.position.set(-28,.9,35);fountainCore.material=white;
 for(let i=0;i<18;i++){const a=i*Math.PI*2/18;tree(-48+Math.cos(a)*5,35+Math.sin(a)*5)}
 for(const x of [-47,-35,35,47]){tree(x,48);makeLamp(x,27)}
-// loading architectural asset, pinned version CC0
-say('تحميل مبنى المستشفى CC0…',12);
-const hosp=await loadModel(hospitalURL,'hospital',p=>say('تحميل مبنى المستشفى الحقيقي… '+Math.round(p*100)+'%',12+Math.round(p*30)));
-const hospitalMeshes=hosp.meshes.filter(m=>m instanceof B.Mesh);
-if(!hospitalMeshes.length)throw new Error('ملف المستشفى لم يحتوِ على مجسمات قابلة للعرض');
-const hospRoot=new B.TransformNode('hospital campus anchor',scene);
-const hospitalRoots=hospitalMeshes.filter(m=>!m.parent);
-hospitalMeshes.forEach(m=>{if(m.parent===null)m.parent=hospRoot; m.receiveShadows=true;shadow.addShadowCaster(m)});
-hospRoot.position.set(0,0,-24);
-hospRoot.scaling.setAll(1.0);
-// add satellite buildings using same real hospital asset as an architectural base, scaled and placed
-for(const [x,z,s] of [[-72,-26,.56],[72,-26,.56],[-72,-102,.48],[72,-102,.48],[0,-112,.62]]){
- const cloneRoot=new B.TransformNode('medical district building',scene);cloneRoot.position.set(x,0,z);cloneRoot.scaling.setAll(s);
- hospitalRoots.forEach(m=>{const c=m.clone('hospital wing clone');if(c){c.parent=cloneRoot;c.receiveShadows=true}});
+// Entire campus architecture is built locally: no external GLB downloads or CORS dependency.
+say('إنشاء الحرم الطبي ثلاثي الأبعاد…',28);
+function makeHospital(name,x,z,scale=1,variant=0){
+ const root=new B.TransformNode(name,scene);root.position.set(x,0,z);root.scaling.setAll(scale);
+ const put=(n,px,py,pz,w,h,d,mat)=>{const m=box(n,px,py,pz,w,h,d,mat);m.parent=root;return m};
+ const floors=variant===0?7:variant===1?5:4, width=variant===0?34:variant===1?25:22, depth=variant===0?22:variant===1?19:18, fh=3.35, total=floors*fh;
+ put(name+' podium',0,1.1,0,width+8,2.2,depth+8,concrete);
+ put(name+' main tower',0,2.2+total/2,0,width,total,depth,white);
+ for(let f=0;f<floors;f++){
+   const y=3.15+f*fh;
+   put(name+' front glass band '+f,0,y,depth/2+.035,width-.8,2.25,.09,glass);
+   put(name+' rear glass band '+f,0,y,-depth/2-.035,width-.8,2.25,.09,glass);
+   put(name+' left glass band '+f,-width/2-.035,y,0,.09,2.25,depth-.8,glass);
+   put(name+' right glass band '+f,width/2+.035,y,0,.09,2.25,depth-.8,glass);
+   for(let wx=-width/2+1.6;wx<width/2;wx+=2.8){
+     put(name+' mullion',wx,y,depth/2+.10,.09,2.5,.08,metal);
+     put(name+' mullion rear',wx,y,-depth/2-.10,.09,2.5,.08,metal);
+   }
+   put(name+' slab line',0,2.2+f*fh,0,width+.4,.16,depth+.4,concrete);
+ }
+ put(name+' roof',0,total+2.45,0,width+1,.55,depth+1,concrete);
+ put(name+' entrance lobby',0,2.1,depth/2+4,width*.48,4.2,7,glass);
+ put(name+' entrance canopy',0,4.35,depth/2+7,width*.62,.35,5,metal);
+ for(let k=-2;k<=2;k++)put(name+' entry column',k*3,2.15,depth/2+8,.28,4.3,.28,white);
+ put(name+' rooftop helipad',0,total+2.85,0,10,.12,10,metal);
+ put(name+' helipad H',0,total+2.94,0,3,.025,3,light);
+ return root;
 }
-say('المبنى وصل — تحميل شخصية بشرية وحركات…',48);
-// import realistic rigged adult character and its seven animation clips
+makeHospital('مستشفى BioLab الرئيسي',0,-24,1,0);
+makeHospital('مركز الأبحاث الجزيئية',-72,-26,.68,1);
+makeHospital('مركز العلوم الطبية',72,-26,.68,1);
+makeHospital('مبنى التدريب السريري',-72,-102,.62,2);
+makeHospital('مركز المحاكاة',72,-102,.62,2);
+makeHospital('مكتبة العلوم الصحية',0,-112,.72,2);
+say('اكتمل إنشاء مباني الحرم الطبي — تجهيز الشخصية…',65);
 // Character fallback: keep the campus playable even if a third-party avatar host blocks downloads.
 avatarRoot=new B.TransformNode('player character root',scene);
 avatarRoot.position.set(0,0,66);
