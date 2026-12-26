@@ -44,7 +44,7 @@ function box(name,x,y,z,w,h,d,mat){const m=B.MeshBuilder.CreateBox(name,{width:w
 function ground(name,x,z,w,d,mat){const m=B.MeshBuilder.CreateGround(name,{width:w,height:d},scene);m.position.set(x,.01,z);m.material=mat;return m}
 function tree(x,z){const trunk=B.MeshBuilder.CreateCylinder('tree trunk',{height:2.2,diameter:.28},scene);trunk.position.set(x,1.1,z);trunk.material=wood;const crown=B.MeshBuilder.CreateSphere('tree crown',{diameter:2.5,segments:12},scene);crown.position.set(x,2.65,z);crown.material=leaf;const crown2=B.MeshBuilder.CreateSphere('tree crown upper',{diameter:1.7,segments:12},scene);crown2.position.set(x+.45,3.15,z-.2);crown2.material=leaf}
 function makeLamp(x,z){const pole=B.MeshBuilder.CreateCylinder('street light',{height:5,diameter:.12},scene);pole.position.set(x,2.5,z);pole.material=metal;const head=B.MeshBuilder.CreateBox('lamp head',{width:.7,height:.16,depth:.3},scene);head.position.set(x,5,z);head.material=light}
-async function loadModel(url,name,progress){return await B.SceneLoader.ImportMeshAsync(null,'',url,scene,(evt)=>{if(evt.lengthComputable&&progress)progress(evt.loaded/evt.total)},undefined,'.glb')}
+async function loadModel(url,name,progress){return await B.SceneLoader.ImportMeshAsync(null,'',url,scene,(evt)=>{if(evt.lengthComputable&&progress)progress(evt.loaded/evt.total)},'.glb')}
 try{
 engine=new B.Engine(canvas,true,{antialias:true,adaptToDeviceRatio:true,preserveDrawingBuffer:false, stencil:true});
 scene=new B.Scene(engine);scene.clearColor=new B.Color4(.64,.76,.81,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0014;scene.fogColor=new B.Color3(.64,.76,.81);
@@ -69,13 +69,14 @@ const hosp=await loadModel(hospitalURL,'hospital',p=>say('تحميل مبنى ا
 const hospitalMeshes=hosp.meshes.filter(m=>m instanceof B.Mesh);
 if(!hospitalMeshes.length)throw new Error('ملف المستشفى لم يحتوِ على مجسمات قابلة للعرض');
 const hospRoot=new B.TransformNode('hospital campus anchor',scene);
+const hospitalRoots=hospitalMeshes.filter(m=>!m.parent);
 hospitalMeshes.forEach(m=>{if(m.parent===null)m.parent=hospRoot; m.receiveShadows=true;shadow.addShadowCaster(m)});
 hospRoot.position.set(0,0,-24);
 hospRoot.scaling.setAll(1.0);
 // add satellite buildings using same real hospital asset as an architectural base, scaled and placed
 for(const [x,z,s] of [[-72,-26,.56],[72,-26,.56],[-72,-102,.48],[72,-102,.48],[0,-112,.62]]){
  const cloneRoot=new B.TransformNode('medical district building',scene);cloneRoot.position.set(x,0,z);cloneRoot.scaling.setAll(s);
- hospitalMeshes.forEach(m=>{const c=m.clone('hospital wing clone');if(c){c.parent=cloneRoot;c.receiveShadows=true}});
+ hospitalRoots.forEach(m=>{const c=m.clone('hospital wing clone');if(c){c.parent=cloneRoot;c.receiveShadows=true}});
 }
 say('المباني جاهزة — تحميل شخصية بشرية بحركات مدمجة…',48);
 // import realistic rigged adult character and its seven animation clips
