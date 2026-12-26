@@ -110,10 +110,15 @@ for(const x of [-12,12])for(const z of [4,24]){box('park bench',x,1,z,4,.45,1.2,
 for(const x of [-43,-31,31,43])for(const z of [4,-31]){box('parking bay',x,.04,z,2.8,.025,5,white)}
 // أسوار منخفضة عند أطراف المدينة
 for(let x=-84;x<=84;x+=12){box('boundary planter',x,.45,-83,7,.9,1.2,wood);tree(x,-85)}
-camera=new BABYLON.FreeCamera('player',new BABYLON.Vector3(0,2,18),scene);camera.setTarget(new BABYLON.Vector3(0,2,-8));camera.minZ=.1;camera.inertia=0;scene.activeCamera=camera;
-scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(engine.getDeltaTime()/16.67,2),f=camera.getDirection(BABYLON.Axis.Z),r=camera.getDirection(BABYLON.Axis.X);f.y=0;r.y=0;f.normalize();r.normalize();camera.position.addInPlace(f.scale(my*.15*dt)).addInPlace(r.scale(mx*.15*dt));near=!inside&&Math.hypot(camera.position.x,camera.position.z-2)<9;$('enter').disabled=!near;$('exit').disabled=!inside;$('hint').textContent=inside?'أنت داخل المختبر — اضغط خروج':near?'اقتربت من المختبر — اضغط دخول':'عصا اليسار للحركة · اسحب يمين الشاشة للنظر'});
-$('enter').onclick=()=>{if(!near)return;inside=true;camera.position.set(0,2,1);camera.setTarget(new BABYLON.Vector3(0,2,-8))};
-$('exit').onclick=()=>{inside=false;camera.position.set(0,2,18);camera.setTarget(new BABYLON.Vector3(0,2,-8))};
+// نقطة البداية عند بوابة المدينة، بإطلالة واسعة على الساحة والمجمعات
+camera=new BABYLON.FreeCamera('player',new BABYLON.Vector3(0,9,66),scene);
+camera.setTarget(new BABYLON.Vector3(0,5,-8));
+camera.minZ=.1;camera.fov=.92;camera.inertia=0;camera.angularSensibility=1800;
+scene.activeCamera=camera;
+function faceCity(){camera.rotation.x=0;camera.rotation.y=Math.PI;camera.rotation.z=0}
+scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(engine.getDeltaTime()/16.67,2),f=camera.getDirection(BABYLON.Axis.Z),r=camera.getDirection(BABYLON.Axis.X);f.y=0;r.y=0;f.normalize();r.normalize();camera.position.addInPlace(f.scale(my*.19*dt)).addInPlace(r.scale(mx*.19*dt));near=!inside&&Math.hypot(camera.position.x,camera.position.z+3)<11;$('enter').disabled=!near;$('exit').disabled=!inside;$('hint').textContent=inside?'أنت داخل المختبر — اضغط خروج':near?'اقتربت من المجمع الرئيسي — اضغط دخول':'أنت عند بوابة المدينة · عصا اليسار للحركة واسحب يميناً للنظر'});
+$('enter').onclick=()=>{if(!near)return;inside=true;camera.position.set(0,2.2,-1);camera.setTarget(new BABYLON.Vector3(0,2,-12))};
+$('exit').onclick=()=>{inside=false;camera.position.set(0,9,66);camera.setTarget(new BABYLON.Vector3(0,5,-8))};
 engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
 $('loading').style.display='none';$('status').textContent='العالم يعمل';
 }catch(e){fail(e.message||String(e))}
@@ -122,7 +127,7 @@ function move(e){const b=stick.getBoundingClientRect();let x=e.clientX-b.left-b.
 function reset(){mx=my=0;knob.style.transform='translate(0,0)'}
 stick.addEventListener('pointerdown',e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);move(e)});stick.addEventListener('pointermove',e=>{if(e.buttons)move(e)});stick.addEventListener('pointerup',reset);stick.addEventListener('pointercancel',reset);
 const look=$('look');look.addEventListener('pointerdown',e=>{e.preventDefault();look.setPointerCapture(e.pointerId);lookId=e.pointerId;lx=e.clientX;ly=e.clientY});
-look.addEventListener('pointermove',e=>{if(lookId!==e.pointerId||!camera)return;camera.rotation.y+=(e.clientX-lx)*.006;camera.rotation.x=Math.max(-.45,Math.min(.45,camera.rotation.x+(e.clientY-ly)*.003));lx=e.clientX;ly=e.clientY});
+look.addEventListener('pointermove',e=>{if(lookId!==e.pointerId||!camera)return;camera.rotation.y+=(e.clientX-lx)*.006;camera.rotation.x=Math.max(-.28,Math.min(.18,camera.rotation.x+(e.clientY-ly)*.002));lx=e.clientX;ly=e.clientY});
 look.addEventListener('pointerup',()=>lookId=null);look.addEventListener('pointercancel',()=>lookId=null);
 })();
 </script>
