@@ -38,7 +38,7 @@ function fail(t){$('loading').querySelector('small').textContent='تعذر تش�
 if(!window.BABYLON){fail('لم يتم تحميل محرك 3D. تأكد من الإنترنت وافتح الرابط في Chrome.');return}
 try{
 engine=new BABYLON.Engine(canvas,true,{antialias:true,adaptToDeviceRatio:true});
-scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.09,.19,.21,1);
+scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.62,.79,.84,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogColor=new BABYLON.Color3(.62,.79,.84);scene.fogDensity=.0018;
 const hemi=new BABYLON.HemisphericLight('hemi',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=1.15;
 const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.4),scene);sun.intensity=.7;
 const mat=(n,c)=>{let m=new BABYLON.StandardMaterial(n,scene);m.diffuseColor=BABYLON.Color3.FromHexString(c);return m};
@@ -47,35 +47,57 @@ function box(n,x,y,z,w,h,d,m){let o=BABYLON.MeshBuilder.CreateBox(n,{width:w,hei
 function sphere(n,x,y,z,d,m){let o=BABYLON.MeshBuilder.CreateSphere(n,{diameter:d,segments:8},scene);o.position.set(x,y,z);o.material=m;return o}
 function label(text,x,y,z,w=10){let p=BABYLON.MeshBuilder.CreatePlane('district sign',{width:w,height:1.5},scene);p.position.set(x,y,z);let t=new BABYLON.DynamicTexture('label '+text,{width:1024,height:180},scene);t.drawText(text,null,122,'bold 86px Arial','#ffffff','#174b52',true);let m=new BABYLON.StandardMaterial('label material '+text,scene);m.diffuseTexture=t;m.emissiveColor=new BABYLON.Color3(.22,.28,.28);p.material=m}
 function makeBuilding(name,x,z,color,kind='lab',w=18,d=15,h=9){
- const accent=mat('accent '+name,color);
- box(name+' base',x,.25,z,w+1,.5,d+1,sidewalk);
- box(name+' back',x,h/2,z-d/2,w,h,.55,wall);
- box(name+' left',x-w/2,h/2,z,.55,h,d,wall);
- box(name+' right',x+w/2,h/2,z,.55,h,d,wall);
- box(name+' front left',x-w*.34,h/2,z+d/2,w*.32,h,.55,wall);
- box(name+' front right',x+w*.34,h/2,z+d/2,w*.32,h,.55,wall);
- box(name+' front header',x,h-.7,z+d/2,w*.36,1.4,.6,accent);
- box(name+' roof',x,h+.25,z,w+1,.5,d+1,accent);
- box(name+' canopy',x,3.4,z+d/2+1.1,w*.48,.35,2,accent);
- // entrance glass panels
- box(name+' door left',x-1.05,2.1,z+d/2+.04,1.8,4,.12,glass);
- box(name+' door right',x+1.05,2.1,z+d/2+.04,1.8,4,.12,glass);
- // windows on visible sides
- for(let wx=x-w*.34;wx<=x+w*.34;wx+=3.8){if(Math.abs(wx-x)<2.2)continue;box(name+' window',wx,5.1,z+d/2+.32,2.2,2.2,.12,glass);box(name+' window sill',wx,3.95,z+d/2+.4,2.5,.18,.2,accent)}
- label(name,x,h+1.9,z+d/2+.42,Math.min(w,14));
- // external AC and planters
- box(name+' planter',x-w/2-1,1,z+d/2-1,2,.7,1.5,wood);
- sphere(name+' shrub',x-w/2-1,1.8,z+d/2-1,1.8,grass);
+ const accent=mat('accent '+name,color),trim=mat('trim '+name,'#f7f6ee'),frame=mat('frame '+name,'#31515a'),glassFront=mat('glass '+name,'#78c8d0');
+ glassFront.diffuseColor=new BABYLON.Color3(.28,.68,.74);glassFront.specularColor=new BABYLON.Color3(.9,.95,1);glassFront.alpha=.88;
+ box(name+' podium',x,.3,z,w+2,.6,d+2,sidewalk);
+ // main volume and architectural roof parapet
+ box(name+' main volume',x,h/2,z,w,h,d,wall);
+ box(name+' roof fascia',x,h+.18,z,w+1,.36,d+1,accent);
+ box(name+' roof cap',x,h+.42,z,w-.6,.12,d-.6,trim);
+ // front architectural frame, recessed entrance and glazing
+ box(name+' left facade pier',x-w/2+.55,h/2,z+d/2+.12,1.1,h,.42,trim);
+ box(name+' right facade pier',x+w/2-.55,h/2,z+d/2+.12,1.1,h,.42,trim);
+ box(name+' entrance header',x,h-.55,z+d/2+.18,w*.43,1.1,.55,accent);
+ box(name+' entrance recess',x,2.35,z+d/2+.22,w*.38,4.7,.18,frame);
+ box(name+' glass entry left',x-1.05,2.35,z+d/2+.34,1.85,4.25,.12,glassFront);
+ box(name+' glass entry right',x+1.05,2.35,z+d/2+.34,1.85,4.25,.12,glassFront);
+ box(name+' door handle',x+.72,2.25,z+d/2+.43,.07,1.1,.08,gold);
+ // two-storey visual rhythm: horizontal floor bands and repeated windows
+ for(const y of [3.9,6.8]){
+  box(name+' belt course',x,y,z+d/2+.28,w-.8,.16,.24,trim);
+  for(let wx=x-w*.38;wx<=x+w*.38;wx+=Math.max(2.8,w/5)){
+   if(Math.abs(wx-x)<2.35)continue;
+   box(name+' window frame',wx,y+1.05,z+d/2+.22,2.25,1.95,.2,frame);
+   box(name+' glazed window',wx,y+1.05,z+d/2+.34,1.92,1.62,.08,glassFront);
+   box(name+' window mullion',wx,y+1.05,z+d/2+.4,.08,1.62,.05,trim);
+   box(name+' window sill',wx,y+.02,z+d/2+.39,2.45,.14,.3,accent);
+  }
+ }
+ // side windows add depth when walking past the building
+ for(let zz=z-d*.34;zz<=z+d*.34;zz+=3.7){
+  box(name+' side window frame',x+w/2+.12,5.1,zz, .18,2.2,2.25,frame);
+  box(name+' side glazing',x+w/2+.24,5.1,zz,.08,1.9,1.9,glassFront);
+ }
+ // broad entrance canopy, support columns and stairs
+ box(name+' canopy',x,4.75,z+d/2+1.25,w*.56,.28,2.6,accent);
+ for(const dx of [-w*.24,w*.24])box(name+' canopy column',x+dx,2.3,z+d/2+2.25,.28,4.6,.28,trim);
+ for(let i=0;i<3;i++)box(name+' entry step '+i,x, .18+i*.12,z+d/2+2.5+i*.55,w*.42,.22,.65,trim);
+ // roof plant room and HVAC units
+ box(name+' rooftop plant room',x-w*.28,h+.95,z-d*.18,w*.28,1.1,d*.3,wall);
+ for(const dx of [-w*.22,w*.22]){box(name+' rooftop HVAC',x+dx,h+.85,z-d*.28,1.8,.8,1.4,frame);box(name+' HVAC grille',x+dx,h+.86,z-d*.28+.72,1.3,.45,.05,trim)}
+ // illuminated identity sign
+ label(name,x,h+1.75,z+d/2+.55,Math.min(w,14));
+ // landscaped frontage
+ for(const dx of [-w*.39,w*.39]){box(name+' planter',x+dx,.55,z+d/2+2.8,2.5,1,1.5,wood);sphere(name+' ornamental shrub',x+dx,1.35,z+d/2+2.8,1.45,grass)}
  if(kind==='lab'){
   for(const dx of [-w*.25,0,w*.25]){
-   box(name+' bench',x+dx,1.15,z-2,4,.35,2.5,wood);
+   box(name+' workbench',x+dx,1.15,z-2,4,.35,2.5,wood);
    box(name+' analyzer',x+dx,2.4,z-2,1.8,2.1,1.5,device);
-   box(name+' analyzer screen',x+dx,2.55,z-1.2,1.1,.65,.06,screen);
+   box(name+' analyzer display',x+dx,2.55,z-1.2,1.1,.65,.06,screen);
    box(name+' sample tray',x+dx+1.25,1.9,z-2.6,.55,.8,.6,red);
   }
  }
-}
-function tree(x,z){box('tree trunk',x,1.1,z,.65,2.2,.65,wood);sphere('tree crown',x,3,z,3.5,grass);sphere('tree crown small',x-.8,3.3,z-.3,2.4,grass)}
+}function tree(x,z){box('tree trunk',x,1.1,z,.65,2.2,.65,wood);sphere('tree crown',x,3,z,3.5,grass);sphere('tree crown small',x-.8,3.3,z-.3,2.4,grass)}
 function lamp(x,z){box('lamp post',x,3.1,z,.18,6.2,.18,dark);box('lamp arm',x+.65,6,z,.12,.12,1.3,dark);sphere('lamp light',x+1.2,5.8,z,.65,gold)}
 // أرض المدينة وشبكة الشوارع
 let floor=BABYLON.MeshBuilder.CreateGround('city green',{width:180,height:180},scene);floor.material=grass;
