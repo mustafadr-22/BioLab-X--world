@@ -6,3 +6,4 @@ const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.6,-1,.4),scen
 BABYLON.SceneLoader.Append('./assets/','biolabx_campus.glb',scene,()=>{document.getElementById('msg').textContent='تم تحميل الحرم الطبي — اسحب لتدوير المشهد وقرّب بإصبعين';const meshes=scene.meshes.filter(m=>m.getBoundingInfo&&m.name!=='cam');if(meshes.length){const min=new BABYLON.Vector3(Infinity,Infinity,Infinity),max=new BABYLON.Vector3(-Infinity,-Infinity,-Infinity);for(const m of meshes){const b=m.getBoundingInfo().boundingBox;min.minimizeInPlace(b.minimumWorld);max.maximizeInPlace(b.maximumWorld)}camera.setTarget(min.add(max).scale(.5));}},null,(s,msg)=>{document.getElementById('msg').textContent='تعذر تحميل المجسم من مصدره المؤقت: '+msg});
 engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
 </script></body></html>
+<!-- Ensure Pages redeploy includes the campus GLB asset. -->
