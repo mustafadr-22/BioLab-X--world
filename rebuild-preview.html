@@ -80,19 +80,19 @@ for(const [x,z,s] of [[-72,-26,.56],[72,-26,.56],[-72,-102,.48],[72,-102,.48],[0
 }
 say('المبنى وصل — تحميل شخصية بشرية وحركات…',48);
 // import realistic rigged adult character and its seven animation clips
-const human=await loadModel(humanURL,'human',p=>say('تحميل الشخصية والحركات… '+Math.round(p*100)+'%',48+Math.round(p*36)));
-const roots=human.meshes.filter(m=>m.parent===null);
+// Character fallback: keep the campus playable even if a third-party avatar host blocks downloads.
 avatarRoot=new B.TransformNode('player character root',scene);
-roots.forEach(m=>{m.parent=avatarRoot});
-avatarRoot.position.set(0,0,66);avatarRoot.scaling.setAll(1);
-animGroups=human.animationGroups||[];
-if(!animGroups.length)throw new Error('الشخصية وصلت بدون حركات مدمجة');
-function pickAnim(words){return animGroups.find(g=>words.some(w=>g.name.toLowerCase().includes(w)))}
-const idle=pickAnim(['idle']),walk=pickAnim(['walk']),jog=pickAnim(['jog']),run=pickAnim(['run'])||walk;
-if(!idle||!walk)throw new Error('الشخصية لا تحتوي حركات Idle وWalk. المتاح: '+animGroups.map(g=>g.name).join(', '));
-function play(group){if(activeAnim===group)return;if(activeAnim)activeAnim.stop();activeAnim=group;group.start(true,1.0)}
-play(idle);
-for(const mesh of human.meshes){if(mesh instanceof B.Mesh){mesh.receiveShadows=true;shadow.addShadowCaster(mesh)}}
+avatarRoot.position.set(0,0,66);
+const skin=material('avatar skin','#d6a783'),shirt=material('avatar jacket','#536d83'),pants=material('avatar trousers','#243d65'),shoe=material('avatar shoes','#e7e9e7');
+const body=B.MeshBuilder.CreateCapsule('avatar body',{height:1.45,radius:.32},scene);body.parent=avatarRoot;body.position.y=1.35;body.material=shirt;
+const head=B.MeshBuilder.CreateSphere('avatar head',{diameter:.48,segments:16},scene);head.parent=avatarRoot;head.position.y=2.25;head.material=skin;
+const hair=B.MeshBuilder.CreateSphere('avatar hair',{diameter:.49,segments:12},scene);hair.parent=avatarRoot;hair.position.set(0,2.39,-.035);hair.scaling.y=.48;hair.material=metal;
+const limb=(name,x,y,z,len,diam,mat)=>{const m=B.MeshBuilder.CreateCapsule(name,{height:len,radius:diam},scene);m.parent=avatarRoot;m.position.set(x,y,z);m.material=mat;return m};
+const armL=limb('left arm',-.4,1.38,0,.95,.13,shirt),armR=limb('right arm',.4,1.38,0,.95,.13,shirt);
+const legL=limb('left leg',-.17,.48,0,1.0,.15,pants),legR=limb('right leg',.17,.48,0,1.0,.15,pants);
+const footL=box('left shoe',-.17,.12,.12,.27,.18,.48,shoe),footR=box('right shoe',.17,.12,.12,.27,.18,.48,shoe);footL.parent=avatarRoot;footR.parent=avatarRoot;
+animGroups=[];activeAnim=null;
+function play(group){activeAnim=group;}
 camera=new B.FreeCamera('mobile follow camera',new B.Vector3(0,5,76),scene);camera.minZ=.1;camera.fov=.92;camera.inertia=0;scene.activeCamera=camera;
 function cameraUpdate(dt){const target=avatarRoot.position.add(new B.Vector3(0,1.65,0));const dir=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw));if(viewMode===0){camera.position.copyFrom(target.add(dir.scale(.12)));camera.rotation.set(pitch,yaw,0)}else{const dist=viewMode===1?3.2:6.2,height=viewMode===1?0.85:2.35;const desired=target.subtract(dir.scale(dist)).add(new B.Vector3(0,height,0));camera.position= B.Vector3.Lerp(camera.position,desired,1-Math.exp(-10*dt));camera.setTarget(target.add(dir.scale(1.8)))}$('mode').textContent=viewMode===0?'منظور أول':viewMode===1?'خلف الكتف':'منظور ثالث'}
 $('camera').onclick=()=>{viewMode=(viewMode+1)%3;cameraUpdate(.016)};
@@ -106,7 +106,7 @@ scene.onBeforeRenderObservable.add(()=>{
  desiredSpeed=moving?(sprinting?5.8:1.65):0;
  currentSpeed+= (desiredSpeed-currentSpeed)*(1-Math.exp(-5.5*dt));
  if(moving){move.normalize();avatarRoot.position.addInPlace(move.scale(currentSpeed*dt));const targetYaw=Math.atan2(move.x,move.z);let diff=((targetYaw-avatarRoot.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;avatarRoot.rotation.y+=diff*(1-Math.exp(-12*dt))}
- const clip=currentSpeed<.15?idle:sprinting?run:walk;play(clip);
+ const swing=moving?Math.sin(performance.now()*.009*(sprinting?1.8:1))*.42:0;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;avatarRoot.position.y=moving?Math.abs(Math.sin(performance.now()*.018))*.035:0;
  // clamp movement to designed campus footprint
  avatarRoot.position.x=B.Scalar.Clamp(avatarRoot.position.x,-115,115);avatarRoot.position.z=B.Scalar.Clamp(avatarRoot.position.z,-120,112);
  cameraUpdate(dt);
