@@ -37,14 +37,14 @@ const B= BABYLON;
 let engine,scene,camera,player=null,avatarRoot=null,animGroups=[],activeAnim=null,wood,leaf,metal,light;
 let yaw=Math.PI,pitch=.16,viewMode=2,mx=0,my=0,sprinting=false,walkBlend=0,lastTime=0;
 const hospitalURL='https://www.innerscene.com/api/library/general-hospital-200-beds-massing-model-with-helipad-df5d2836/download';
-const humanURL='https://models.vinish.dev/animations/mannequin-man.glb';
+const humanURL='https://tevy.dev/models/casual-walker/v1/lod0.glb';
 function say(t,p){$('status').textContent=t;if(p!==undefined)$('bar').style.width=p+'%'}
 function material(name,color,rough=.8){const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=rough;return m}
 function box(name,x,y,z,w,h,d,mat){const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y,z);m.material=mat;return m}
 function ground(name,x,z,w,d,mat){const m=B.MeshBuilder.CreateGround(name,{width:w,height:d},scene);m.position.set(x,.01,z);m.material=mat;return m}
 function tree(x,z){const trunk=B.MeshBuilder.CreateCylinder('tree trunk',{height:2.2,diameter:.28},scene);trunk.position.set(x,1.1,z);trunk.material=wood;const crown=B.MeshBuilder.CreateSphere('tree crown',{diameter:2.5,segments:12},scene);crown.position.set(x,2.65,z);crown.material=leaf;const crown2=B.MeshBuilder.CreateSphere('tree crown upper',{diameter:1.7,segments:12},scene);crown2.position.set(x+.45,3.15,z-.2);crown2.material=leaf}
 function makeLamp(x,z){const pole=B.MeshBuilder.CreateCylinder('street light',{height:5,diameter:.12},scene);pole.position.set(x,2.5,z);pole.material=metal;const head=B.MeshBuilder.CreateBox('lamp head',{width:.7,height:.16,depth:.3},scene);head.position.set(x,5,z);head.material=light}
-async function loadModel(url,name,progress){say('الاتصال بمصدر '+name+'…');const response=await fetch(url,{mode:'cors',cache:'force-cache'});if(!response.ok)throw new Error(name+': HTTP '+response.status);const blob=await response.blob();if(blob.size<10000)throw new Error(name+': الملف المستلم صغير أو غير صالح ('+blob.size+' bytes)');const localURL=URL.createObjectURL(blob);try{return await B.SceneLoader.ImportMeshAsync(null,'',localURL,scene,(evt)=>{if(evt.lengthComputable&&progress)progress(evt.loaded/evt.total)},'.glb')}finally{setTimeout(()=>URL.revokeObjectURL(localURL),60000)}}
+async function loadModel(url,name,progress){say('الاتصال بمصدر '+name+'…');try{const response=await fetch(url,{mode:'cors',cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);const blob=await response.blob();if(blob.size<10000)throw new Error('الملف المستلم صغير أو غير صالح ('+blob.size+' bytes)');const localURL=URL.createObjectURL(blob);try{return await B.SceneLoader.ImportMeshAsync(null,'',localURL,scene,(evt)=>{if(evt.lengthComputable&&progress)progress(evt.loaded/evt.total)},'.glb')}finally{setTimeout(()=>URL.revokeObjectURL(localURL),60000)}}catch(e){throw new Error(name+' download failed: '+(e.message||e)+'; قد يكون الخادم يمنع CORS')}}
 try{
 engine=new B.Engine(canvas,true,{antialias:true,adaptToDeviceRatio:true,preserveDrawingBuffer:false, stencil:true});
 scene=new B.Scene(engine);scene.clearColor=new B.Color4(.64,.76,.81,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0014;scene.fogColor=new B.Color3(.64,.76,.81);
@@ -88,8 +88,8 @@ avatarRoot.position.set(0,0,66);avatarRoot.scaling.setAll(1);
 animGroups=human.animationGroups||[];
 if(!animGroups.length)throw new Error('الشخصية وصلت بدون حركات مدمجة');
 function pickAnim(words){return animGroups.find(g=>words.some(w=>g.name.toLowerCase().includes(w)))}
-const idle=pickAnim(['idle']),walk=pickAnim(['walk']),jog=pickAnim(['jog']),run=pickAnim(['run']);
-if(!idle||!walk||!run)throw new Error('لم نعثر على حركات Idle وWalk وRun. المتاح: '+animGroups.map(g=>g.name).join(', '));
+const idle=pickAnim(['idle']),walk=pickAnim(['walk']),jog=pickAnim(['jog']),run=pickAnim(['run'])||walk;
+if(!idle||!walk)throw new Error('الشخصية لا تحتوي حركات Idle وWalk. المتاح: '+animGroups.map(g=>g.name).join(', '));
 function play(group){if(activeAnim===group)return;if(activeAnim)activeAnim.stop();activeAnim=group;group.start(true,1.0)}
 play(idle);
 for(const mesh of human.meshes){if(mesh instanceof B.Mesh){mesh.receiveShadows=true;shadow.addShadowCaster(mesh)}}
