@@ -189,7 +189,7 @@ function updateCamera(){
  const forward=new BABYLON.Vector3(Math.sin(yaw),0,Math.cos(yaw));
  if(viewMode===0){
   camera.position.copyFrom(target.add(forward.scale(.12)));
-  camera.rotation.set(pitch,yaw+Math.PI,0);
+  camera.rotation.set(pitch,yaw,0);
  }else{
   const desired=target.subtract(forward.scale(distance)).add(new BABYLON.Vector3(0,height,0));
   camera.position= BABYLON.Vector3.Lerp(camera.position,desired,.22);
