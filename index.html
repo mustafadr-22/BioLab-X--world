@@ -17,6 +17,16 @@ button{border:1px solid #ffffff66;border-radius:14px;background:#075c70;color:wh
 #sprint{background:#a85a25}#lab{background:#27634e}
 #panel{display:none;position:fixed;inset:18% 8% auto;background:#102b39f5;border:1px solid #ffffff66;border-radius:18px;padding:20px;z-index:10;text-align:center;box-shadow:0 15px 50px #0008}
 #panel button{margin-top:14px}
+
+#labHud{display:none;position:fixed;inset:0;z-index:9;pointer-events:none}
+#labTop{position:absolute;top:env(safe-area-inset-top,10px);left:12px;right:12px;display:flex;justify-content:space-between;gap:8px}
+#labTop span{background:#102b39ed;border:1px solid #9ee5d588;border-radius:12px;padding:10px 13px;font-size:12px;font-weight:800}
+#stations{position:absolute;right:12px;top:25%;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+#stations button{min-width:145px;background:#123d49ed;border-color:#8ad5c9}
+#labExit{position:absolute;left:12px;top:calc(env(safe-area-inset-top,10px) + 2px);pointer-events:auto;background:#8b3d36}
+#deviceCard{display:none;position:absolute;left:5%;right:5%;bottom:calc(18px + env(safe-area-inset-bottom));max-height:48vh;overflow:auto;background:#102b39f5;border:1px solid #8ad5c9;border-radius:18px;padding:16px;pointer-events:auto;box-shadow:0 12px 40px #0009}
+#deviceCard h3{margin:0 0 8px;color:#9ee5d5}#deviceCard p{font-size:13px;line-height:1.7;margin:7px 0}
+#deviceCard button{margin:5px 3px 0;background:#16745e}
 </style></head><body>
 <canvas id="renderCanvas"></canvas>
 <div id="hud"><div class="pill">BioLab X · WORLD</div><div class="pill" id="viewLabel">منظور ثالث</div></div>
@@ -24,7 +34,10 @@ button{border:1px solid #ffffff66;border-radius:14px;background:#075c70;color:wh
 <div id="look" aria-label="تحريك الكاميرا"></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="buttons"><button id="view">تبديل المنظور</button><button id="sprint">اضغط للجري</button><button id="lab">دخول المختبر</button></div>
-<div id="panel"><h3>المختبر المركزي — BioLab X</h3><p>المختبر المركزي بجوار المستشفى. أقسام التدريب المخطط لها:</p><ul style="text-align:right;line-height:2"><li>أمراض الدم و CBC</li><li>الكيمياء السريرية والهرمونات</li><li>الأحياء المجهرية والزراعة</li><li>الأحياء الجزيئية و PCR</li><li>تحليل البول والأنسجة</li></ul><p>هذه واجهة تعريفية أولية؛ أجهزة المختبر والتفاعل العملي لم تُنفذ بعد.</p><button id="close">رجوع للعالم</button></div>
+<div id="panel" style="display:none"></div>
+<div id="labHud"><div id="labTop"><span>BioLab X · المختبر المركزي</span><span>وضع التدريب العملي</span></div><button id="labExit">خروج من المختبر</button>
+<div id="stations"><button data-device="cbc">جهاز CBC</button><button data-device="chem">محلل الكيمياء</button><button data-device="pcr">منظومة PCR</button><button data-device="scope">المجهر</button><button data-device="centrifuge">جهاز الطرد المركزي</button></div>
+<div id="deviceCard"><h3 id="deviceTitle"></h3><p id="deviceDesc"></p><p id="deviceStep"></p><button id="deviceAction">ابدأ المحاكاة</button><button id="deviceClose" style="background:#52646a">إغلاق</button></div></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script>
 (()=>{'use strict';
@@ -97,6 +110,71 @@ for(const x of [-13,13]){planter(x,-1,6);bench(x,7)}
 car(27,5,'#d6d9d5');car(33,5,'#263c50');car(27,12,'#8a9da1');
 for(let x=-92;x<=92;x+=23){palm(x,58);planter(x,39,5)}
 
+
+// Fully walkable clinical laboratory interior, placed in a separate campus wing.
+let insideLab=false, activeDevice=null, deviceProgress=0;
+const labFloor=mat('lab porcelain floor','#dce5e3',.35), labWall=mat('lab clean walls','#eaf0ed',.72), labTeal=mat('lab teal accents','#147b79',.3), labCab=mat('lab cabinets','#b8c8c7',.42), labBlack=mat('instrument screens','#142832',.2), labBlue=mat('lab glass','#79aeb9',.18), labSteel=mat('lab stainless steel','#829397',.25), labGlow=mat('lab indicator','#42d6a0',.2), labPurple=mat('PCR accent','#7863a8',.3);
+function labBox(n,x,y,z,w,h,d,m){return box(n,x,y,z,w,h,d,m)}
+// room footprint x=-15..15, z=205..235
+ground('clinical laboratory floor',0,220,32,32,labFloor);
+for(let x=-16;x<=16;x+=4)box('floor tile seam',x,.025,220, .025,.012,30,walk);
+box('north laboratory wall',0,5.2,204,32,10.4,.55,labWall);
+box('south laboratory wall',0,5.2,236,32,10.4,.55,labWall);
+box('west laboratory wall',-16,5.2,220,.55,10.4,32,labWall);
+box('east laboratory wall',16,5.2,220,.55,10.4,32,labWall);
+box('laboratory ceiling',0,10.5,220,32,.35,32,labWall);
+for(let x=-11;x<=11;x+=5.5){box('ceiling light',x,10.25,220,3.8,.08,.7,gold);box('ceiling light diffuser',x,10.18,220,3.3,.05,.45,wall)}
+// Rear sample reception and storage.
+labBox('reception counter',0,1.35,207,8,1.5,1.4,labCab);
+labBox('reception top',0,2.15,207,8.2,.16,1.55,labSteel);
+labBox('reception monitor',0,3.0,206.55,2.2,1.25,.18,labBlack);
+labBox('sample rack',-10,2.0,207,3.5,3.8,1.0,labSteel);
+for(let i=0;i<4;i++)for(let j=0;j<5;j++){const tube=B.MeshBuilder.CreateCylinder('vacutainer tube',{height:.8,diameter:.18,tessellation:12},scene);tube.position.set(-11.1+j*.48,2.65+i*.02,207);tube.material=i%2?labPurple:labBlue}
+for(let z=210;z<233;z+=5){labBox('wall cabinet',-15.45,6,z,.45,2.6,4.1,labCab);labBox('cabinet glass door',-15.18,6,z,.08,2.25,3.7,labBlue)}
+function benchUnit(x,z,w=5){labBox('laboratory workbench',x,1.25,z,w,1.15,1.5,labCab);labBox('polished worktop',x,1.88,z,w+.12,.16,1.62,labSteel);for(let dx of [-w/2+.35,w/2-.35])labBox('bench support',x+dx,.6,z,.18,1.1,1.25,dark)}
+function analyzer(x,z,kind){
+benchUnit(x,z,5.4);
+const isPCR=kind==='PCR';const bodyMat=isPCR?labPurple:labSteel;
+labBox(kind+' analyzer lower body',x,2.65,z,3.5,1.35,2.0,bodyMat);
+labBox(kind+' analyzer upper housing',x,3.65,z-.25,2.8,.75,1.45,labCab);
+labBox(kind+' display',x+.75,3.45,z+1.03,1.15,.72,.08,labBlack);
+labBox(kind+' display glow',x+.75,3.45,z+1.085,.94,.5,.025,labGlow);
+labBox(kind+' sample bay',x-1.0,2.65,z+1.08,1.15,.45,.12,labBlack);
+const knob=B.MeshBuilder.CreateCylinder(kind+' control dial',{height:.12,diameter:.32,tessellation:24},scene);knob.rotation.x=Math.PI/2;knob.position.set(x-1.2,3.3,z+1.08);knob.material=dark;
+for(let i=0;i<3;i++){const led=B.MeshBuilder.CreateSphere(kind+' status LED',{diameter:.12},scene);led.position.set(x-1.45+i*.25,3.95,z+.55);led.material=labGlow}
+}
+analyzer(-9,214,'CBC');analyzer(0,214,'Chemistry');analyzer(9,214,'PCR');
+benchUnit(-9,228,5.5); // microscope station
+const scopeBase=B.MeshBuilder.CreateCylinder('microscope base',{height:.22,diameter:1.7,tessellation:32},scene);scopeBase.position.set(-9,2.08,228);scopeBase.material=labSteel;
+const scopeArm=B.MeshBuilder.CreateCylinder('microscope arm',{height:2.1,diameter:.22,tessellation:20},scene);scopeArm.position.set(-9,3.05,228);scopeArm.rotation.z=-.22;scopeArm.material=dark;
+labBox('microscope stage',-9,2.85,228.2,1.25,.12,.9,labBlack);
+const scopeTube=B.MeshBuilder.CreateCylinder('microscope eyepiece tube',{height:1.25,diameter:.28,tessellation:20},scene);scopeTube.position.set(-9.35,3.85,228);scopeTube.rotation.z=-.5;scopeTube.material=labSteel;
+for(let i=0;i<3;i++){const obj=B.MeshBuilder.CreateCylinder('objective lens',{height:.55,diameter:.13,tessellation:16},scene);obj.position.set(-8.55+i*.22,3.35,228.1);obj.material=labBlue}
+benchUnit(1,228,5.5);
+const centrifuge=B.MeshBuilder.CreateCylinder('centrifuge base',{height:1.1,diameter:2.2,tessellation:32},scene);centrifuge.position.set(1,2.5,228);centrifuge.material=labCab;
+const centTop=B.MeshBuilder.CreateCylinder('centrifuge lid',{height:.18,diameter:2.0,tessellation:32},scene);centTop.position.set(1,3.15,228);centTop.material=labBlue;
+const centScreen=labBox('centrifuge control screen',1.75,2.65,229.0,.62,.48,.08,labBlack);
+benchUnit(10,228,5.5);
+labBox('biosafety cabinet base',10,2.5,228,4.4,1.6,1.6,labCab);
+labBox('biosafety cabinet glass',10,4.2,227.55,4.4,1.8,.12,labBlue);
+labBox('biosafety cabinet top',10,5.2,228,4.8,.22,1.9,labSteel);
+for(let i=0;i<4;i++){const stool=B.MeshBuilder.CreateCylinder('lab stool seat',{height:.22,diameter:1.0,tessellation:24},scene);stool.position.set(-12+i*8,.9,232);stool.material=labTeal}
+sign('BIOLOGY · CLINICAL DIAGNOSTICS',0,8.2,204.34,14,1.5);
+function enterLab(){insideLab=true;player.position.set(0,0,232);yaw=Math.PI;pitch=.02; $('labHud').style.display='block';$('buttons').style.display='none';$('message').style.display='none';updateCamera(.016)}
+function exitLab(){insideLab=false;player.position.set(0,0,-60);yaw=0;pitch=.08;$('labHud').style.display='none';$('buttons').style.display='flex';$('message').style.display='block';$('deviceCard').style.display='none';activeDevice=null;updateCamera(.016)}
+const deviceInfo={
+cbc:['محلل أمراض الدم CBC','محلل آلي لعدّ خلايا الدم وقياس مؤشرات RBC وWBC وPLT والهيموغلوبين.','تدريب افتراضي: افحص أنبوب EDTA، امزج العينة بلطف، ثم حمّل الأنبوب في الحامل.'],
+chem:['محلل الكيمياء السريرية','محلل ضوئي لقياس الغلوكوز واليوريا والكرياتينين والإنزيمات والدهون باستخدام الكواشف.','تدريب افتراضي: اختر المصل، تحقق من الكاشف والـ QC، ثم ابدأ دورة القياس.'],
+pcr:['منظومة PCR','منطقة تحضير وتضخيم الأحماض النووية مع أنابيب تفاعل ووحدة حرارية.','تدريب افتراضي: جهّز Master Mix، أضف DNA، أغلق الأنابيب واختر برنامج التضخيم.'],
+scope:['المجهر الضوئي','مجهر مركب لفحص الشرائح والخلايا والرواسب واللطاخات.','تدريب افتراضي: ثبّت الشريحة، ابدأ بعدسة 10×، اضبط الإضاءة ثم انتقل إلى 40×.'],
+centrifuge:['جهاز الطرد المركزي','يفصل مكونات العينة حسب الكثافة باستخدام الدوران المتوازن.','تدريب افتراضي: وازن الأنابيب المتقابلة، أغلق الغطاء، وحدد السرعة والزمن المناسبين.']
+};
+function openDevice(id){activeDevice=id;deviceProgress=0;$('deviceTitle').textContent=deviceInfo[id][0];$('deviceDesc').textContent=deviceInfo[id][1];$('deviceStep').textContent=deviceInfo[id][2];$('deviceAction').textContent='ابدأ المحاكاة';$('deviceCard').style.display='block'}
+document.querySelectorAll('#stations button').forEach(b=>b.addEventListener('click',()=>openDevice(b.dataset.device)));
+$('deviceAction').addEventListener('click',()=>{deviceProgress++;const steps=['الخطوة 1: تحقق من هوية العينة ونوع الأنبوب وسلامة الملصق.','الخطوة 2: نفّذ التحضير المطلوب وتأكد من جاهزية الجهاز ومعايرته.','الخطوة 3: شغّل المحاكاة؛ تظهر قراءة افتراضية للتدريب وليست نتيجة مريض حقيقية.'];$('deviceStep').textContent=steps[Math.min(deviceProgress-1,2)];$('deviceAction').textContent=deviceProgress>=3?'إعادة التدريب':'التالي';if(deviceProgress>=3){$('deviceStep').textContent+=' النتيجة التدريبية: اكتملت الدورة بنجاح — راجع QC قبل اعتماد أي نتيجة سريرية.'}});
+$('deviceClose').addEventListener('click',()=>$('deviceCard').style.display='none');
+$('labExit').addEventListener('click',exitLab);
+
 // Character assembled locally: no remote avatar files or model downloads.
 const player=new B.TransformNode('player',scene);player.position.set(0,0,83);
 const torso=B.MeshBuilder.CreateCapsule('torso',{height:1.25,radius:.34},scene);torso.parent=player;torso.position.y=1.35;torso.material=uniform;
@@ -110,7 +188,7 @@ const camera=new B.FreeCamera('camera',new B.Vector3(0,5,72),scene);camera.minZ=
 function updateCamera(dt){const forward=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw)),target=player.position.add(new B.Vector3(0,1.65,0));if(mode===0){camera.position.copyFrom(target.add(forward.scale(.12)));camera.rotation.set(pitch,yaw,0)}else{const dist=mode===1?3.1:6.0,height=mode===1?.8:2.25,desired=target.subtract(forward.scale(dist)).add(new B.Vector3(0,height,0));camera.position=B.Vector3.Lerp(camera.position,desired,1-Math.exp(-10*dt));camera.setTarget(target.add(forward.scale(1.5)))}$('viewLabel').textContent=mode===0?'منظور أول':mode===1?'خلف الكتف':'منظور ثالث'}
 $('view').addEventListener('click',()=>{mode=(mode+1)%3;updateCamera(.016)});
 $('sprint').addEventListener('pointerdown',e=>{e.preventDefault();sprint=true});for(const ev of ['pointerup','pointercancel','pointerleave'])$('sprint').addEventListener(ev,()=>sprint=false);
-$('lab').addEventListener('click',()=>{$('panel').style.display='block';mx=my=0;resetStick()});$('close').addEventListener('click',()=>$('panel').style.display='none');
+$('lab').addEventListener('click',()=>{enterLab();mx=my=0;resetStick()});
 function updateStick(e){const r=$('stick').getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,n=Math.hypot(x,y);if(n>43){x*=43/n;y*=43/n}mx=x/43;my=-y/43;$('knob').style.transform='translate('+x+'px,'+y+'px)'}
 function resetStick(){stickId=null;mx=my=0;$('knob').style.transform='translate(0,0)'}
 $('stick').addEventListener('pointerdown',e=>{e.preventDefault();stickId=e.pointerId;$('stick').setPointerCapture(e.pointerId);updateStick(e)});
@@ -119,7 +197,7 @@ $('stick').addEventListener('pointerup',e=>{if(stickId===e.pointerId)resetStick(
 $('look').addEventListener('pointerdown',e=>{e.preventDefault();lookId=e.pointerId;lx=e.clientX;ly=e.clientY;$('look').setPointerCapture(e.pointerId)});
 let lx=0,ly=0;$('look').addEventListener('pointermove',e=>{if(lookId!==e.pointerId)return;yaw+=(e.clientX-lx)*.008;pitch=B.Scalar.Clamp(pitch+(e.clientY-ly)*.0035,-.65,.82);lx=e.clientX;ly=e.clientY});
 $('look').addEventListener('pointerup',()=>lookId=null);$('look').addEventListener('pointercancel',()=>lookId=null);
-scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05),f=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw)),r=new B.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),v=f.scale(my).add(r.scale(mx));const moving=v.length()>.08;if(moving){v.normalize();player.position.addInPlace(v.scale((sprint?9.0:5.2)*dt));const ty=Math.atan2(v.x,v.z);let d=((ty-player.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;player.rotation.y+=d*(1-Math.exp(-12*dt))}const swing=moving?Math.sin(performance.now()*.009*(sprint?1.8:1))*.42:0;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;player.position.y=moving?Math.abs(Math.sin(performance.now()*.018))*.035:0;player.position.x=B.Scalar.Clamp(player.position.x,-168,168);player.position.z=B.Scalar.Clamp(player.position.z,-168,168);updateCamera(dt)});
+scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05),f=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw)),r=new B.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),v=f.scale(my).add(r.scale(mx));const moving=v.length()>.08;if(moving){v.normalize();player.position.addInPlace(v.scale((sprint?9.0:5.2)*dt));const ty=Math.atan2(v.x,v.z);let d=((ty-player.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;player.rotation.y+=d*(1-Math.exp(-12*dt))}const swing=moving?Math.sin(performance.now()*.009*(sprint?1.8:1))*.42:0;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;player.position.y=moving?Math.abs(Math.sin(performance.now()*.018))*.035:0;if(insideLab){player.position.x=B.Scalar.Clamp(player.position.x,-13.5,13.5);player.position.z=B.Scalar.Clamp(player.position.z,207,232.5)}else{player.position.x=B.Scalar.Clamp(player.position.x,-168,168);player.position.z=B.Scalar.Clamp(player.position.z,-168,168)}updateCamera(dt)});
 engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
 $('message').textContent='جاهز للتجربة — حرّك العصا يساراً واسحب يمين الشاشة للنظر';
 })();
