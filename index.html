@@ -169,7 +169,7 @@ labBox('biosafety cabinet glass',10,4.2,227.55,4.4,1.8,.12,labBlue);
 labBox('biosafety cabinet top',10,5.2,228,4.8,.22,1.9,labSteel);
 for(let i=0;i<4;i++){const stool=B.MeshBuilder.CreateCylinder('lab stool seat',{height:.22,diameter:1.0,tessellation:24},scene);stool.position.set(-12+i*8,.9,232);stool.material=labTeal}
 sign('BIOLOGY · CLINICAL DIAGNOSTICS',0,8.2,204.34,14,1.5);
-function enterLab(){insideLab=true;player.position.set(0,0,222);yaw=0;pitch=.02; $('labHud').style.display='block';$('buttons').style.display='none';$('message').style.display='none';updateCamera(.016)}
+function enterLab(){insideLab=true;player.position.set(0,0,222);yaw=Math.PI;pitch=.02; $('labHud').style.display='block';$('buttons').style.display='none';$('message').style.display='none';const target=player.position.add(new B.Vector3(0,1.65,0)),forward=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw));camera.position.copyFrom(target.subtract(forward.scale(6)).add(new B.Vector3(0,2.25,0)));camera.setTarget(target.add(forward.scale(1.5)));updateCamera(.016)}
 function exitLab(){insideLab=false;player.position.set(0,0,-60);yaw=0;pitch=.08;$('labHud').style.display='none';$('buttons').style.display='flex';$('message').style.display='block';$('deviceCard').style.display='none';activeDevice=null;updateCamera(.016)}
 const deviceInfo={
 cbc:['محلل أمراض الدم CBC','محلل آلي لعدّ خلايا الدم وقياس مؤشرات RBC وWBC وPLT والهيموغلوبين.','تدريب افتراضي: افحص أنبوب EDTA، امزج العينة بلطف، ثم حمّل الأنبوب في الحامل.'],
