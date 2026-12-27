@@ -46,7 +46,16 @@ if(!window.BABYLON){$('message').textContent='تعذر تحميل محرك 3D �
 const B=BABYLON,engine=new B.Engine(canvas,true,{antialias:true,adaptToDeviceRatio:true});
 const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.43,.57,.66,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0011;scene.fogColor=new B.Color3(.43,.57,.66);
 const hemi=new B.HemisphericLight('sky',new B.Vector3(0,1,0),scene);hemi.intensity=.82;
-const sun=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.4),scene);sun.position.set(-45,90,-50);sun.intensity=1.25;
+const sun=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.4),scene);
+sun.position.set(-45,90,-50);sun.intensity=1.25;
+// Polished mobile-friendly lighting: soft shadows, restrained glow and anti-aliasing.
+const shadows=new B.ShadowGenerator(1024,sun);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=24;shadows.bias=.0005;shadows.normalBias=.025;
+const glow=new B.GlowLayer('city night glow',scene,{blurKernelSize:32});glow.intensity=.32;
+scene.imageProcessingConfiguration.toneMappingEnabled=true;
+scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
+scene.imageProcessingConfiguration.exposure=1.12;
+scene.imageProcessingConfiguration.contrast=1.18;
+
 function mat(n,c,rough=.8){const m=new B.StandardMaterial(n,scene);m.diffuseColor=B.Color3.FromHexString(c);m.specularColor=new B.Color3(.18,.18,.18);return m}
 const grass=mat('grass','#719477'),road=mat('road','#333d45'),walk=mat('walkway','#c8d1ce'),wall=mat('ivory stone','#d9e0dc'),glass=mat('blue glass','#4c8294',.25),dark=mat('frames','#40545b'),green=mat('trees','#4f805d'),trunk=mat('trunk','#75513a'),skin=mat('skin','#c99573'),uniform=mat('uniform','#526c85'),pants=mat('pants','#263b59'),shoe=mat('shoes','#e8e8e2');
 function box(n,x,y,z,w,h,d,m,parent){const o=B.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;if(parent)o.parent=parent;return o}
@@ -185,6 +194,10 @@ const armL=limb('left arm',-.42,1.36,.92,.14,uniform),armR=limb('right arm',.42,
 const footL=box('left shoe',-.18,.12,.13,.3,.18,.48,shoe,player),footR=box('right shoe',.18,.12,.13,.3,.18,.48,shoe,player);
 let yaw=Math.PI,pitch=.08,mode=2,mx=0,my=0,sprint=false,lookId=null,stickId=null;
 const camera=new B.FreeCamera('camera',new B.Vector3(0,5,72),scene);camera.minZ=.1;camera.fov=.9;scene.activeCamera=camera;
+const post=new B.DefaultRenderingPipeline('BioLab cinematic mobile pipeline',true,scene,[camera]);
+post.fxaaEnabled=true;post.samples=2;post.bloomEnabled=true;post.bloomThreshold=.78;post.bloomWeight=.18;post.bloomKernel=48;
+post.imageProcessingEnabled=true;post.imageProcessing.contrast=1.12;post.imageProcessing.exposure=1.08;
+
 function updateCamera(dt){const forward=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw)),target=player.position.add(new B.Vector3(0,1.65,0));if(mode===0){camera.position.copyFrom(target.add(forward.scale(.12)));camera.rotation.set(pitch,yaw,0)}else{const dist=mode===1?3.1:6.0,height=mode===1?.8:2.25,desired=target.subtract(forward.scale(dist)).add(new B.Vector3(0,height,0));camera.position=B.Vector3.Lerp(camera.position,desired,1-Math.exp(-10*dt));camera.setTarget(target.add(forward.scale(1.5)))}$('viewLabel').textContent=mode===0?'منظور أول':mode===1?'خلف الكتف':'منظور ثالث'}
 $('view').addEventListener('click',()=>{mode=(mode+1)%3;updateCamera(.016)});
 $('sprint').addEventListener('pointerdown',e=>{e.preventDefault();sprint=true});for(const ev of ['pointerup','pointercancel','pointerleave'])$('sprint').addEventListener(ev,()=>sprint=false);
@@ -198,7 +211,13 @@ $('look').addEventListener('pointerdown',e=>{e.preventDefault();lookId=e.pointer
 let lx=0,ly=0;$('look').addEventListener('pointermove',e=>{if(lookId!==e.pointerId)return;yaw+=(e.clientX-lx)*.008;pitch=B.Scalar.Clamp(pitch+(e.clientY-ly)*.0035,-.65,.82);lx=e.clientX;ly=e.clientY});
 $('look').addEventListener('pointerup',()=>lookId=null);$('look').addEventListener('pointercancel',()=>lookId=null);
 scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05),f=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw)),r=new B.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),v=f.scale(my).add(r.scale(mx));const moving=v.length()>.08;if(moving){v.normalize();player.position.addInPlace(v.scale((sprint?9.0:5.2)*dt));const ty=Math.atan2(v.x,v.z);let d=((ty-player.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;player.rotation.y+=d*(1-Math.exp(-12*dt))}const swing=moving?Math.sin(performance.now()*.009*(sprint?1.8:1))*.42:0;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;player.position.y=moving?Math.abs(Math.sin(performance.now()*.018))*.035:0;if(insideLab){player.position.x=B.Scalar.Clamp(player.position.x,-13.5,13.5);player.position.z=B.Scalar.Clamp(player.position.z,207,232.5)}else{player.position.x=B.Scalar.Clamp(player.position.x,-168,168);player.position.z=B.Scalar.Clamp(player.position.z,-168,168)}updateCamera(dt)});
+
+// Cast/receive soft shadows for architectural forms and character; avoid costly thin decorative meshes.
+scene.meshes.forEach(m=>{if(m.getTotalVertices&&m.getTotalVertices()>80){m.receiveShadows=true;if(m!==ground)m.castShadows=true;try{shadows.addShadowCaster(m,false)}catch(e){}}});
+shadows.addShadowCaster(player,true);
+// Stable rendering on mid-range Android devices.
+engine.setHardwareScalingLevel(Math.min(1.35,Math.max(1,window.devicePixelRatio/1.5)));
 engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
-$('message').textContent='جاهز للتجربة — حرّك العصا يساراً واسحب يمين الشاشة للنظر';
+$('message').textContent='BioLab X World — مدينة ثلاثية الأبعاد بإضاءة وظلال محسّنة';
 })();
 </script></body></html>
